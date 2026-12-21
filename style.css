@@ -101,3 +101,62 @@ header.topbar{background:#0e1013;border-bottom:1px solid #24272c}
 .rest-card p{color:#aeb4bd;margin:20px 0}
 .finish-celebration{text-align:center;padding:36px 16px}
 .finish-celebration h1{font-size:35px}
+
+/* v1.4 unified active-workout canvas — small-screen, no competing cards */
+.app:has(.session-shell){max-width:680px}
+.app:has(.session-shell) header.topbar{height:49px;padding:7px 16px;border-bottom:1px solid #202326}
+.app:has(.session-shell) .brandmark{width:28px;height:28px;font-size:19px;border-radius:7px}
+.app:has(.session-shell) .brandname{font-size:12px;letter-spacing:1.3px}
+.app:has(.session-shell) .brandtag{display:none}
+.app:has(.session-shell) .brand{gap:8px}
+.app:has(.session-shell) .iconbutton{width:27px;height:27px;font-size:12px}
+.app:has(.session-shell) .bottomnav{display:none}
+.app:has(.session-shell) #view{padding:0}
+.session-shell{background:linear-gradient(180deg,#101215 0%,#08090b 58%);min-height:calc(100dvh - 50px);color:#f4f5f6}
+.session-top{padding:10px 17px 0}
+.session-heading{display:flex;align-items:center;justify-content:space-between;min-height:28px;gap:6px}
+.session-heading .back-button{padding:4px 0;font-size:12px}
+.session-center{color:#aeb3b9;letter-spacing:1px;font-size:10px;font-weight:850}
+.session-list-link{border:0;background:none;color:var(--lime);font-size:12px;font-weight:800;padding:6px 0}
+.session-progress-line{height:5px;background:#323634;border-radius:20px;margin-top:8px;overflow:hidden}
+.session-progress-line>div{height:100%;background:var(--lime);border-radius:20px;box-shadow:0 0 8px #d5ff564c;transition:width .32s ease}
+.session-progress-meta{display:flex;justify-content:space-between;font-size:10px;color:#b7babe;margin-top:4px}
+.session-progress-meta span:last-child{color:var(--lime);font-weight:850}
+.session-stage{min-height:calc(100dvh - 117px);display:flex;flex-direction:column;padding:10px 17px max(14px,env(safe-area-inset-bottom))}
+.session-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.session-exercise-meta{display:flex;align-items:center;justify-content:space-between;color:var(--lime);font-size:10px;font-weight:850;letter-spacing:.9px}
+.session-set-chip{color:#ebedf0;background:#292d31;border:1px solid #383c41;padding:5px 9px;border-radius:8px;letter-spacing:0}
+.session-exercise-title{font-size:clamp(23px,6.7vw,33px);line-height:1.05;letter-spacing:-.8px;margin:8px 0 7px}
+.session-illustration{display:flex;align-items:center;justify-content:center;min-height:0;flex:1;margin:0 -2px}
+.session-illustration .movement-diagram{max-height:min(28dvh,245px);display:flex;align-items:center;justify-content:center;border-radius:0}
+.session-illustration .movement-diagram svg{width:100%;height:auto;max-height:min(28dvh,245px)}
+.session-illustration .diagram-disclaimer{display:none}
+.session-cue{font-size:12px;line-height:1.35;color:#d9dde1;margin:7px 0;max-height:2.9em;overflow:hidden}
+.session-info-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#9ba0aa;padding:5px 0}
+.session-info-row button{font-size:11px;color:var(--lime);background:none;border:0;font-weight:700;padding:4px 0}
+.session-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 9px}
+.session-inputs label{font-size:10px;color:#b9bec7;font-weight:800;letter-spacing:.5px}
+.session-inputs input{width:100%;height:42px;text-align:center;border:1px solid #42464c;background:#171a1e;border-radius:10px;color:#fff;font-size:19px;margin-top:4px}
+.session-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0;margin-top:auto}
+.session-actions .primary-action{min-height:48px;padding:0 16px;font-size:14px;border-radius:11px}
+.skip-rest-link{background:none;border:0;color:#9aa1aa;font-size:11px;font-weight:700;padding:7px}
+.session-list-section{min-height:50dvh;padding:21px 17px 90px;background:#111316;border-top:1px solid #303236}
+.session-list-section .sectionrow{margin-top:0}
+.rest-stage,.complete-stage{text-align:center}
+.rest-stage .session-body,.complete-stage .session-body{justify-content:center;align-items:center}
+.rest-stage h1,.complete-stage h1{font-size:32px}
+.huge-clock{font-size:clamp(62px,18vw,100px);color:var(--lime);line-height:1.2;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-4px}
+.next-up{font-weight:700;font-size:14px}
+.rest-guidance{color:#9ca3ae;font-size:12px}
+.timer-adjust{display:flex;justify-content:center;gap:14px;padding:6px}
+.timer-adjust button{background:#262b21;border:1px solid #525b40;color:var(--lime);border-radius:9px;padding:8px 15px}
+.complete-icon{font-size:64px;color:var(--lime)}
+@media(max-height:750px){
+.session-stage{padding-top:7px}
+.session-illustration .movement-diagram,.session-illustration .movement-diagram svg{max-height:23dvh}
+.session-cue{font-size:11px}
+.session-inputs input{height:36px}
+.session-actions .primary-action{min-height:42px}
+.session-exercise-title{font-size:23px}
+}
+@media(min-width:750px){.session-stage{min-height:640px;max-height:820px}}
