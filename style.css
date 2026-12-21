@@ -66,10 +66,10 @@ header.topbar{background:#0e1013;border-bottom:1px solid #24272c}
 .edit-info strong{display:block;font-size:13px}
 .edit-info small{display:block;color:#9fa5ad;font-size:11px}
 .set-label{font-size:10px;color:#aab0b9;text-align:center}
-.set-label input{display:block;width:52px;background:#0e1013;color:white;border:1px solid #42464d;border-radius:8px;margin-top:4px;text-align:center;padding:7px}
+.set-label input{font-size:16px;display:block;width:52px;background:#0e1013;color:white;border:1px solid #42464d;border-radius:8px;margin-top:4px;text-align:center;padding:7px}
 .edit-remove{border:1px solid #70444d;color:#f0a5b2;background:#2a1a1e;border-radius:9px;width:35px;height:35px;font-size:23px}
 .add-row{display:flex;gap:8px;margin:15px 0}
-.add-row select{flex:1;min-width:0;color:#f5f5f5;background:#22262a;border:1px solid #41464d;border-radius:9px;padding:10px}
+.add-row select{font-size:16px;flex:1;min-width:0;color:#f5f5f5;background:#22262a;border:1px solid #41464d;border-radius:9px;padding:10px}
 .focus-card{margin:17px 0 22px;background:#181a1e;border:1px solid #393d43;border-radius:22px;padding:18px;overflow:hidden}
 .focus-card-top,.focus-target,.focus-links{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .focus-eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:900;color:var(--lime)}
@@ -103,43 +103,40 @@ header.topbar{background:#0e1013;border-bottom:1px solid #24272c}
 .finish-celebration h1{font-size:35px}
 
 /* v1.4 unified active-workout canvas — small-screen, no competing cards */
-.app:has(.session-shell){max-width:680px}
-.app:has(.session-shell) header.topbar{height:49px;padding:7px 16px;border-bottom:1px solid #202326}
-.app:has(.session-shell) .brandmark{width:28px;height:28px;font-size:19px;border-radius:7px}
-.app:has(.session-shell) .brandname{font-size:12px;letter-spacing:1.3px}
-.app:has(.session-shell) .brandtag{display:none}
-.app:has(.session-shell) .brand{gap:8px}
-.app:has(.session-shell) .iconbutton{width:27px;height:27px;font-size:12px}
-.app:has(.session-shell) .bottomnav{display:none}
+#storageWarning{background:#352718;color:#ffd7a8;padding:12px;font-size:14px}
+button:disabled{opacity:.5}
+.app{padding-top:env(safe-area-inset-top)}
+.app:has(.session-shell){padding-bottom:0}
+.app:has(.session-shell) header.topbar,.app:has(.session-shell) .bottomnav{display:none}
 .app:has(.session-shell) #view{padding:0}
-.session-shell{background:linear-gradient(180deg,#101215 0%,#08090b 58%);min-height:calc(100dvh - 50px);color:#f4f5f6}
-.session-top{padding:10px 17px 0}
-.session-heading{display:flex;align-items:center;justify-content:space-between;min-height:28px;gap:6px}
-.session-heading .back-button{padding:4px 0;font-size:12px}
+.session-shell{background:linear-gradient(180deg,#101215 0%,#08090b 58%);color:#f4f5f6}
+.session-top{padding:3px 17px 0}
+.session-heading{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:6px}
+.session-heading button{min-height:44px;min-width:52px}
+.session-heading .back-button{padding:4px 0;font-size:14px;text-align:left}
 .session-center{color:#aeb3b9;letter-spacing:1px;font-size:10px;font-weight:850}
-.session-list-link{border:0;background:none;color:var(--lime);font-size:12px;font-weight:800;padding:6px 0}
-.session-progress-line{height:5px;background:#323634;border-radius:20px;margin-top:8px;overflow:hidden}
+.session-list-link{border:0;background:none;color:var(--lime);font-size:14px;text-align:right;font-weight:800;padding:6px 0}
+.session-progress-line{height:5px;background:#323634;border-radius:20px;margin-top:0;overflow:hidden}
 .session-progress-line>div{height:100%;background:var(--lime);border-radius:20px;box-shadow:0 0 8px #d5ff564c;transition:width .32s ease}
 .session-progress-meta{display:flex;justify-content:space-between;font-size:10px;color:#b7babe;margin-top:4px}
 .session-progress-meta span:last-child{color:var(--lime);font-weight:850}
-.session-stage{min-height:calc(100dvh - 117px);display:flex;flex-direction:column;padding:10px 17px max(14px,env(safe-area-inset-bottom))}
-.session-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.session-stage{min-height:calc(100vh - 71px - env(safe-area-inset-top));min-height:calc(100dvh - 71px - env(safe-area-inset-top));display:flex;flex-direction:column;padding:10px 17px max(14px,env(safe-area-inset-bottom))}
+.session-body{flex:1 0 auto;display:flex;flex-direction:column}
 .session-exercise-meta{display:flex;align-items:center;justify-content:space-between;color:var(--lime);font-size:10px;font-weight:850;letter-spacing:.9px}
 .session-set-chip{color:#ebedf0;background:#292d31;border:1px solid #383c41;padding:5px 9px;border-radius:8px;letter-spacing:0}
 .session-exercise-title{font-size:clamp(23px,6.7vw,33px);line-height:1.05;letter-spacing:-.8px;margin:8px 0 7px}
-.session-illustration{display:flex;align-items:center;justify-content:center;min-height:0;flex:1;margin:0 -2px}
-.session-illustration .movement-diagram{max-height:min(28dvh,245px);display:flex;align-items:center;justify-content:center;border-radius:0}
-.session-illustration .movement-diagram svg{width:100%;height:auto;max-height:min(28dvh,245px)}
-.session-illustration .diagram-disclaimer{display:none}
-.session-cue{font-size:12px;line-height:1.35;color:#d9dde1;margin:7px 0;max-height:2.9em;overflow:hidden}
-.session-info-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#9ba0aa;padding:5px 0}
-.session-info-row button{font-size:11px;color:var(--lime);background:none;border:0;font-weight:700;padding:4px 0}
+.session-illustration{display:flex;align-items:center;justify-content:center;min-height:96px;flex:1 0 96px;position:relative;margin:0 -2px}
+.session-illustration .movement-diagram{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:0}
+.session-illustration .movement-diagram svg{width:100%;height:100%;max-height:335px}
+.session-cue{font-size:14px;line-height:1.35;color:#d9dde1;margin:7px 0}
+.session-info-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#bac0c8}
+.session-info-row button{min-height:44px;font-size:13px;color:var(--lime);background:none;border:0;font-weight:700;padding:4px 0}
 .session-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 9px}
-.session-inputs label{font-size:10px;color:#b9bec7;font-weight:800;letter-spacing:.5px}
-.session-inputs input{width:100%;height:42px;text-align:center;border:1px solid #42464c;background:#171a1e;border-radius:10px;color:#fff;font-size:19px;margin-top:4px}
+.session-inputs label{min-width:0;font-size:11px;color:#b9bec7;font-weight:800;letter-spacing:.5px}
+.session-inputs input{width:100%;min-width:0;height:48px;text-align:center;border:1px solid #42464c;background:#171a1e;border-radius:10px;color:#fff;font-size:19px;margin-top:4px}
 .session-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0;margin-top:auto}
 .session-actions .primary-action{min-height:48px;padding:0 16px;font-size:14px;border-radius:11px}
-.skip-rest-link{background:none;border:0;color:#9aa1aa;font-size:11px;font-weight:700;padding:7px}
+.skip-rest-link{min-height:44px;background:none;border:0;color:#bbc2cb;font-size:13px;font-weight:700;padding:7px}
 .session-list-section{min-height:50dvh;padding:21px 17px 90px;background:#111316;border-top:1px solid #303236}
 .session-list-section .sectionrow{margin-top:0}
 .rest-stage,.complete-stage{text-align:center}
@@ -149,14 +146,17 @@ header.topbar{background:#0e1013;border-bottom:1px solid #24272c}
 .next-up{font-weight:700;font-size:14px}
 .rest-guidance{color:#9ca3ae;font-size:12px}
 .timer-adjust{display:flex;justify-content:center;gap:14px;padding:6px}
-.timer-adjust button{background:#262b21;border:1px solid #525b40;color:var(--lime);border-radius:9px;padding:8px 15px}
+.timer-adjust button{min-height:44px;background:#262b21;border:1px solid #525b40;color:var(--lime);border-radius:9px;padding:8px 15px}
 .complete-icon{font-size:64px;color:var(--lime)}
 @media(max-height:750px){
-.session-stage{padding-top:7px}
-.session-illustration .movement-diagram,.session-illustration .movement-diagram svg{max-height:23dvh}
-.session-cue{font-size:11px}
-.session-inputs input{height:36px}
-.session-actions .primary-action{min-height:42px}
-.session-exercise-title{font-size:23px}
+ .session-stage{padding-top:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ .session-cue{font-size:12px;margin:4px 0}
+ .session-inputs{margin:2px 0 8px}
+ .session-inputs input{height:44px}
+ .session-actions .primary-action{min-height:44px}
+ .session-exercise-title{font-size:23px;margin:5px 0}
 }
-@media(min-width:750px){.session-stage{min-height:640px;max-height:820px}}
+@media(max-height:610px){
+ .session-cue{display:none}
+ .session-illustration{min-height:62px;flex-basis:62px}
+}

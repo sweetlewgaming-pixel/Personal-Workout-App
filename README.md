@@ -5,8 +5,8 @@ A mobile-friendly five-day hypertrophy workout Progressive Web App (PWA), built 
 ## Features
 - Workouts Tuesday–Saturday, rest Monday and Sunday
 - Ab finishers Tuesday, Thursday, Saturday
-- One-tap exercise completion with optional expandable weight, rep, set tracking and exercise guides
-- A sticky daily progress bar, including ab exercises, with animated completion
+- Set-by-set tracking with optional weight and rep entries, exercise illustrations and technique guides
+- A workout progress bar and an exercise list for jumping ahead or reviewing completed sets
 - Rest timer, previous weight hints, workout history, beginner two-set mode and JSON export/import
 - Saves on-device in browser localStorage; no account or backend required
 
@@ -25,5 +25,14 @@ Tutorial buttons open YouTube search results and need internet. Stop any movemen
 ## Local development
 Run `python3 -m http.server 8000` in the repository root, then visit http://localhost:8000.
 
-## Notes
-This GitHub baseline uses the v1.1 exercise schedule, one-tap completion and daily progress features. Its styling and icon setup are configured directly in the repository for ongoing Git-based updates.
+## Browser checks before release
+Use a separate browser profile with sample data. Keep the console open and check for uncaught errors throughout.
+
+1. Open Today, Plan, History and Settings. Check a rest day and a training day.
+2. Start Tuesday’s workout at a compact iPhone viewport. Check that the inputs, exercise list link and both finish actions fit without scrolling.
+3. Jump to the incline press. Enter a decimal weight and reps, then finish the set. Adjust the timer in both directions. Reload and reopen Tuesday. Check that the timer resumes and the next set is still the incline press.
+4. Skip rest, finish without the timer and check that the next exercise opens. Let a timer expire, then finish the workout, including the skipped exercises.
+5. Check the set counts in History. Export a backup, import it into the test profile and verify the settings and recorded values.
+6. After the service worker activates, go offline, reload and log a set. Check that the exercise illustration loads and the set survives a reload.
+
+When changing a cached asset, update the cache name in `sw.js`. Include new offline assets in `FILES`. Workout data uses the separate `forge-fit-v1` localStorage key.
