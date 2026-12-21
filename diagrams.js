@@ -1,8 +1,54 @@
 'use strict';
 
+// Captions describe the two pictured positions. Arrows use the pose's coordinates.
+const movementCues={
+ bench:['At chest','Press up','M129 135 L129 79'],
+ incline:['Upper chest','Press up','M128 105 L128 48'],
+ pulldown:['Arms high','Pull down','M155 34 Q158 72 142 98'],
+ row:['Reach forward','Pull to ribs','M151 117 L98 125'],
+ lateral:['At sides','Raise outward','M53 145 Q22 127 25 96 M187 145 Q218 127 215 96'],
+ pushdown:['Elbows bent','Press down','M160 94 Q158 132 141 148'],
+ goblet:['Stand tall','Squat down','M56 114 L56 168'],
+ rdl:['Stand tall','Hips back','M107 108 Q80 100 51 129'],
+ reverse:['Feet together','Step back','M104 177 L51 185'],
+ calf:['Heels down','Heels up','M78 218 L78 182'],
+ deadbug:['Knees bent','Opposite reach','M31 121 L10 146 M185 158 L216 173'],
+ onearm:['Arm lowered','Pull to hip','M136 166 Q138 143 125 128'],
+ fly:['Arms open','Hands together','M39 57 Q66 42 91 55 M201 57 Q174 42 149 55'],
+ hammer:['Palms inward','Curl up','M148 141 Q181 105 155 78'],
+ rear:['Hands in front','Open wide','M92 48 Q63 39 38 55 M148 48 Q177 39 202 55'],
+ bridge:['Hips down','Lift hips','M124 150 L124 117'],
+ split:['Stagger feet','Lower down','M58 111 L58 163'],
+ shoulder:['Shoulder level','Press up','M59 81 L59 24 M181 81 L181 24'],
+ curl:['Palms forward','Curl up','M151 141 Q184 105 159 78'],
+ crunch:['Kneel upright','Curl down','M144 84 Q183 105 182 136'],
+ reversecrunch:['Hips down','Curl hips up','M160 206 Q174 180 154 158'],
+ sideplank:['Hip lowered','Lift and hold','M125 163 L125 128']
+};
+
+function showMovement(id,end){
+ const [name,equipment,,cue]=EX[id];
+ const [start,finish]=movementCues[id];
+ const phase=(label,active,key)=>`<button aria-pressed="${active}" data-enlarge="${id}" data-phase="${key}">${label}</button>`;
+ dialog(`<div class="movement-detail">
+  <div class="eyebrow">MOVEMENT GUIDE</div>
+  <h2>${esc(name)}</h2>
+  <p class="gear-label">${esc(equipment)}</p>
+  <div class="phase-switch">
+   ${phase('1 · Start',!end,'start')}
+   ${phase(id==='sideplank'?'2 · Hold':'2 · Finish',end,'finish')}
+  </div>
+  ${diagram(id,end?'finish':'start')}
+  <strong>${end?finish:start}</strong><p>${esc(cue)}</p>
+ </div>`);
+ document.querySelector('.sheet').scrollTop=0;
+}
+
+
 // Each pose uses a 240 × 240 canvas. Body parts are drawn in local coordinates
 // along the line between two joints, so the same contours work at any angle.
-function diagram(id) {
+function diagram(id,phase) {
+  const prefix=phase?'detail-':'session-';
   const path = (d, fill, stroke='none', width=1) =>
     `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`;
   const line = (a,b,color,width) => path(`M${a} L${b}`, 'none', color, width);
@@ -10,12 +56,11 @@ function diagram(id) {
   const at = ([x,y], body, angle=0, scale=1) =>
     `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">${body}</g>`;
   const angle = ([x,y],[u,v]) => Math.atan2(x-u,v-y)*180/Math.PI;
-  const skin='url(#skin)', cloth='url(#cloth)', metal='url(#metal)', lime='#d5ff56';
+  const skin='url(#'+prefix+'skin)', cloth='url(#'+prefix+'cloth)', lime='#d5ff56';
   const gradients = [
     ['skin','#956047','#e2ae88','#b67b5a'],
     ['cloth','#303947','#636f80','#35404c'],
-    ['metal','#30343b','#939ba4','#434a55']
-  ].map(([name,a,b,c])=>`<linearGradient id="${name}"><stop stop-color="${a}"/><stop offset=".65" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('');
+  ].map(([name,a,b,c])=>`<linearGradient id="${prefix}${name}"><stop stop-color="${a}"/><stop offset=".65" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('');
   function segment(a,b,shape,width=1) {
     const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
     return at(a,`<g transform="scale(${width} ${length/40})">${shape}</g>`,angle(a,b));
@@ -55,21 +100,52 @@ function diagram(id) {
         path('M-6 -4 Q1 1 8 -4','none','#9ca6b0',1.5),front?1.36:1);
   }
   function weight(point,side=false) {
-    const plate=path('M-4 -10 H4 L9 -5 V5 L4 10 H-4 L-9 5 V-5Z','#20232a','#98a0aa',1.3);
-    if(side)return at(point,plate+circle([0,0],5,'#404953')+circle([0,0],2,'#949ca4'));
-    return at(point,line([-15,0],[15,0],'#afb6bd',4)+
-      [-11,11].map(x=>at([x,0],path('M-5 -10 H5 V10 H-5Z',metal,'#a1a7b1',1))).join(''));
+    // Show a bevel and a small amount of shaft even in an end-on view.
+    const endCap=path('M-5 -12 H5 L11 -6 V6 L5 12 H-5 L-11 6 V-6Z','#212733','#bdc7d0',1.5)+
+      circle([0,0],7,'#414a56')+circle([0,0],3.5,'#cbd4d9')+circle([0,0],1.7,'#222932');
+    if(side)return at(point,at([-5,-2],endCap)+at([2,0],endCap));
+    const block=path('M-6 -9 L-3 -13 H4 L7 -9 V9 L4 13 H-3 L-6 9Z','#2a303a','#b2bdca',1.3)+
+      path('M-3 -11 V10 M4 -10 V9','none','#586372',2)+line([-4,-6],[5,-6],lime,1.4);
+    return at(point,line([-15,0],[15,0],'#bac6d1',6)+
+      at([-13,0],block)+at([13,0],block)+
+      path('M-5 -4 Q0 -8 5 -4 V4 Q1 7 -5 4Z','#d79e78')+
+      path('M-2 -3 V2 M2 -3 V2','none','#a96d4e',1));
   }
   function bench(a,b) {
-    return line(a,[a[0],222],'#4b525c',7)+line(b,[b[0],222],'#4b525c',7)+
-      line(a,b,'#78828f',13)+line(a,b,'#2b313b',10);
+    const x=a[0]+10,y=b[0]-8;
+    const frame=line([x,217],[y,217],'#596574',6)+
+      line([x,218],[x+7,a[1]+7],'#808c98',6)+line([y,218],[y-7,b[1]+6],'#808c98',6)+
+      line([x,218],[y-7,b[1]+6],'#4d5665',5);
+    const bases=[x,y].map(u=>line([u-10,221],[u+10,221],'#222a34',8)+
+      line([u-9,219],[u+9,219],'#a5adbb',2)+circle([u,216],2.5,'#ced7dd')).join('');
+    return frame+bases+line(a,b,'#919ba8',15)+line(a,b,'#252c37',12)+
+      line([a[0],a[1]-3],[b[0],b[1]-3],'#536171',3)+circle([y,b[1]+5],3,lime);
   }
-  function cable(origin,hand) {
-    return line([origin[0],221],origin,'#515964',7)+line(origin,hand,'#a5adb6',1.7)+
-      circle(origin,8,'#818892')+circle(origin,5,'#30343a')+line([hand[0]-7,hand[1]], [hand[0]+7,hand[1]],'#b0bac4',4);
+  function cable(origin,hand,stackX=origin[0]) {
+    const y=origin[1];
+    const pulley=circle(origin,10,'#8d98a6')+circle(origin,7,'#202934')+circle(origin,3,'#bbc5cd');
+    const top=Math.min(50,y);
+    const tower=line([stackX,218],[stackX,top],'#4e5b6b',13)+
+      line([stackX-4,216],[stackX-4,top],'#8794a1',2)+
+      line([stackX,top],origin,'#768190',7)+line([stackX-9,221],[stackX+9,221],'#687382',6);
+    const stack=Array.from({length:7},(_,i)=>at([stackX,209-8*i],
+      path('M-10 -3 H10 V3 H-10Z','#384454','#83909b',1)+circle([0,0],1.7,i===4?lime:'#11171e')
+    )).join('');
+    const attachment=at(hand,path('M-8 -8 L0 -17 L8 -8 V1 H-8Z','none','#c9d2d9',2)+
+      line([-8,1],[8,1],'#b4bdc7',5),angle(origin,hand));
+    return tower+stack+line(origin,hand,'#c4cdd7',2)+pulley+attachment;
   }
+  function movementArrow(){
+    return movementCues[id][2].split(' M').map((d,i)=>
+      `<path d="${i?'M':''}${d}" fill="none" stroke="${lime}" stroke-width="4" stroke-linecap="round" marker-end="url(#${prefix}arrow)"/>`
+    ).join('');
+  }
+
   function pose(end) {
-    const floor='<ellipse cx="120" cy="224" rx="105" ry="5" fill="#07090b"/>';
+    let floor='<ellipse cx="120" cy="224" rx="105" ry="5" fill="#07090b"/>';
+    if(['bridge','deadbug','sideplank','reversecrunch','crunch'].includes(id)){
+      floor+=path('M7 219 H230 L238 228 H1Z','#475360')+line([4,228],[235,228],'#8e9ca6',2);
+    }
     let equipment='',gear='',rear='',front=false;
     let hip=[110,128],shoulder=[110,65],knee=[112,172],foot=[110,213],shoe=0;
     let elbow=[115,100],hand=[118,135];
@@ -90,13 +166,15 @@ function diagram(id) {
       case 'pulldown':
         hip=[103,139];shoulder=[99,79];knee=[148,143];foot=[150,213];
         equipment=bench([76,155],[135,155]);
-        elbow=end?[89,115]:[111,45];hand=end?[125,82]:[127,14];
-        equipment+=cable([150,10],hand);
+        elbow=end?[89,115]:[111,45];hand=end?[125,82]:[127,27];
+        equipment+=cable([130,12],hand,195)+line([145,134],[195,134],'#758292',6)+
+          line([130,133],[150,133],'#424c59',14);
+        gear=line([hand[0]-12,hand[1]],[hand[0]+12,hand[1]],'#cbd3d8',5)+circle(hand,6,'#ce936d');
         break;
       case 'row':
         hip=[70,166];shoulder=[70,104];knee=[117,151];foot=[162,181];
         elbow=end?[48,135]:[104,114];hand=end?[84,141]:[141,124];
-        equipment=bench([50,182],[110,182])+cable([216,144],hand)+line([180,164],[169,202],'#747e8a',7);
+        equipment=bench([50,182],[110,182])+cable([212,144],hand,220)+line([180,164],[169,202],'#747e8a',7);
         break;
       case 'onearm':
         hip=[80,125];shoulder=[139,103];knee=[72,169];foot=[69,213];
@@ -107,7 +185,8 @@ function diagram(id) {
         break;
       case 'pushdown':
         elbow=[115,102];hand=end?[123,138]:[150,95];
-        equipment=cable([196,15],hand);
+        equipment=cable([176,16],hand,212);
+        gear=line([hand[0]-12,hand[1]],[hand[0]+12,hand[1]],'#b9c1ce',5)+circle(hand,6,'#ce936d');
         break;
       case 'goblet':
         if(end){hip=[86,166];shoulder=[109,108];knee=[135,167]}
@@ -129,7 +208,8 @@ function diagram(id) {
         rear=leg([hip,backKnee,[stepping?49:100,stepping?202:213]],stepping?37:0);
         elbow=[106,shoulder[1]+36];hand=[107,elbow[1]+36];
         if(id==='split'){
-          equipment=line([182,86],[182,223],'#686f77',7);
+          equipment=line([182,86],[182,223],'#798897',9)+line([164,222],[202,222],'#56606b',7)+
+            line([182,91],[182,129],'#39444f',11);
           rear+=arm([shoulder,[148,shoulder[1]+14],[181,111]]);
         }else gear=weight(hand,true);
         break;
@@ -154,18 +234,23 @@ function diagram(id) {
         if(id==='shoulder'){
           hip=[120,146];shoulder=[120,85];
           elbow=end?[149,50]:[179,86];hand=end?[146,15]:[177,51];
-          equipment=bench([82,160],[158,160]);
+          equipment=line([120,145],[120,61],'#808c9b',58)+line([120,145],[120,61],'#27313d',54)+
+            bench([82,160],[158,160]);
         }else if((id==='fly'||id==='rear')&&!open){elbow=[157,88];hand=[128,79]}
         const mirror=point=>[240-point[0],point[1]];
         rear=leg([[109,hip[1]],mirror(knee),mirror(foot)]);
         gear=arm([[99,shoulder[1]],mirror(elbow),mirror(hand)]);
-        if(id==='fly'||id==='rear')equipment=cable([9,65],mirror(hand))+cable([231,65],hand);
+        if(id==='fly'||id==='rear'){
+          const cross=id==='rear';
+          equipment=cable([12,65],cross?hand:mirror(hand))+cable([228,65],cross?mirror(hand):hand);
+          if(cross)gear+=line([12,65],hand,'#c9d2d9',1.6)+line([228,65],mirror(hand),'#c9d2d9',1.6);
+        }
         else gear+=weight(hand)+weight(mirror(hand));
         break;
       }
       case 'bridge':
         shoulder=[62,199];hip=end?[124,174]:[128,199];knee=[164,165];foot=[178,213];
-        elbow=[95,202];hand=hip;gear=weight(hip,true);
+        elbow=[95,202];hand=hip;gear=weight(hip);
         break;
       case 'deadbug':
       case 'reversecrunch': {
@@ -184,10 +269,12 @@ function diagram(id) {
         hip=[114,163];shoulder=end?[159,171]:[125,102];
         knee=[136,208];foot=[90,211];shoe=90;
         elbow=end?[171,198]:[155,120];hand=end?[180,167]:[143,90];
-        equipment=cable([209,17],hand);
+        equipment=cable([199,18],[hand[0]+5,hand[1]-16],221);
+        gear=line([hand[0]+5,hand[1]-16],[hand[0]-3,hand[1]+9],'#b6bdc6',5)+
+          circle([hand[0]-3,hand[1]+9],4,'#29313c')+circle(hand,6,'#d59b78');
         break;
       case 'sideplank':
-        shoulder=[53,177];hip=[118,end?189:204];knee=[164,202];foot=[210,212];shoe=-82;
+        shoulder=[53,177];hip=[118,end?189:207];knee=[164,202];foot=[210,212];shoe=-82;
         elbow=[51,215];hand=[85,215];
         gear=arm([[53,166],[85,160],hip]);
         break;
@@ -196,18 +283,35 @@ function diagram(id) {
     const lower=front?[131,hip[1]]:hip;
     const farLeg=front||id==='onearm'||id==='reverse'||id==='split'||['sideplank','deadbug','reversecrunch','crunch'].includes(id)
       ?'':at([-12,-2],leg([hip,knee,foot],shoe));
-    return floor+equipment+'<g opacity=".7">'+farLeg+rear+'</g>'+
+    const drawing=floor+equipment+'<g opacity=".7">'+farLeg+rear+'</g>'+
       leg([lower,knee,foot],shoe)+torso(shoulder,hip,front)+arm([upper,elbow,hand])+gear;
+    // Use the full frame for movements close to the floor.
+    const top=({bench:47,incline:18,sideplank:102,bridge:89,deadbug:92,reversecrunch:98,onearm:32})[id]||0;
+    return `<svg width="240" height="232" viewBox="0 ${top} 240 ${232-top}">${drawing}${end?movementArrow():''}</svg>`;
   }
-  return `<div class="movement-diagram"><svg viewBox="0 0 510 260" role="img"
-    aria-label="${esc(EX[id][0])} start and finish positions" xmlns="http://www.w3.org/2000/svg">
-    <defs>${gradients}</defs>
-    <rect width="510" height="260" rx="16" fill="#15181d"/>
+  const [start,finish]=movementCues[id];
+  const ending=id==='sideplank'?'HOLD':'FINISH';
+  const label=phase?(phase==='start'?start:finish):start+' to '+finish;
+  const defs=`<defs>${gradients}
+   <marker id="${prefix}arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto">
+    <path d="M0 0 L14 7 L0 14 L3 7Z" fill="${lime}"/>
+   </marker>
+  </defs>`;
+  const pair=()=>`<rect width="510" height="290" rx="16" fill="#15191e"/>
     ${pose(false)}${at([270,0],pose(true))}
-    ${path('M241 118 H269 M260 109 L269 118 L260 127','none',lime,4)}
-    <g text-anchor="middle" font-size="13" font-weight="800" letter-spacing="1.5">
+    ${path('M255 17 V272','none','#323942',1.5)}
+    <g text-anchor="middle" font-weight="750">
+     <g font-size="14" letter-spacing="1.4">
       <text x="120" y="249" fill="#b9c2cd">START</text>
-      <text x="390" y="249" fill="${lime}">${id==='sideplank'?'HOLD':'FINISH'}</text>
-    </g>
+      <text x="390" y="249" fill="${lime}">${ending}</text>
+     </g>
+     <g fill="#f5f6f7" font-size="18">
+      <text x="120" y="275">${start}</text>
+      <text x="390" y="275">${finish}</text>
+     </g>
+    </g>`;
+  return `<div class="movement-diagram"><svg viewBox="${phase?'0 0 240 232':'0 0 510 290'}" role="img"
+    aria-label="${esc(EX[id][0])} · ${label}" xmlns="http://www.w3.org/2000/svg">
+    ${defs}${phase?pose(phase==='finish'):pair()}
   </svg></div>`;
 }
