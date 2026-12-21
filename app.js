@@ -1,23 +1,23 @@
 'use strict';
 const EX = {
-bench:['Dumbbell bench press','Dumbbells + bench','8–12','Lie on a flat bench, feet planted. Lower dumbbells under control near chest, then press up.','Avoid flared elbows and bouncing.'],
-incline:['Incline dumbbell press','Adjustable bench + dumbbells','8–12','Set bench to about 15–30 degrees. Lower weights toward upper chest and press smoothly.','Avoid arching excessively.'],
-pulldown:['Cable lat pulldown','High cable pulley','8–12','Pull handles toward upper chest with elbows moving down. Let arms extend slowly.','Do not pull behind your neck.'],
-row:['Seated cable row','Cable station','10–12','Keep torso upright, pull handle to lower ribs, then extend slowly.','Avoid swinging your body.'],
+bench:['Dumbbell bench press','Two dumbbells · Flat bench','8–12','Lie on a flat bench, feet planted. Lower dumbbells under control near chest, then press up.','Avoid flared elbows and bouncing.'],
+incline:['Incline dumbbell press','Two dumbbells · Incline bench','8–12','Set bench to about 15–30 degrees. Lower weights toward upper chest and press smoothly.','Avoid arching excessively.'],
+pulldown:['Cable lat pulldown','High pulley · Cable handle · Seat','8–12','Pull handles toward upper chest with elbows moving down. Let arms extend slowly.','Do not pull behind your neck.'],
+row:['Seated cable row','Low pulley · Row handle · Footrests','10–12','Keep torso upright, pull handle to lower ribs, then extend slowly.','Avoid swinging your body.'],
 lateral:['Dumbbell lateral raise','Dumbbells','12–20','Raise arms out to sides with soft elbows to shoulder level, then lower slowly.','Avoid shrugging and swinging.'],
-pushdown:['Cable triceps pushdown','High cable pulley','10–15','Keep elbows beside ribs and extend arms downward. Return slowly.','Avoid moving upper arms or rocking.'],
+pushdown:['Cable triceps pushdown','High pulley · Straight bar','10–15','Keep elbows beside ribs and extend arms downward. Return slowly.','Avoid moving upper arms or rocking.'],
 goblet:['Goblet squat','Dumbbell','8–12','Hold one dumbbell near your chest, squat with heels grounded, then stand tall.','Do not force a painful depth.'],
 rdl:['Dumbbell Romanian deadlift','Dumbbells','8–12','Slightly bend knees, push hips back with weights near legs, then stand by extending hips.','Do not round your back.'],
 reverse:['Reverse dumbbell lunge','Dumbbells','8–10 per leg','Step backward under control, bend both knees, and return through front foot.','Do not collapse front knee inward.'],
 calf:['Standing calf raise','Bodyweight or dumbbells','12–20','Rise onto balls of feet, hold briefly, and lower slowly.','Do not bounce.'],
 deadbug:['Dead bug','Mat','10 per side','On your back, brace and extend opposite arm and leg while keeping lower back stable.','Shorten movement if back lifts.'],
-onearm:['One-arm dumbbell row','Bench + dumbbell','8–12 per side','Support one hand on bench, pull dumbbell to hip, lower smoothly.','Do not twist your torso.'],
-fly:['Cable chest fly','Cable station','12–15','With soft elbows, bring handles together in front of chest, then return slowly.','Avoid overstretching shoulders.'],
+onearm:['One-arm dumbbell row','Flat bench · One dumbbell','8–12 per side','Support one hand on bench, pull dumbbell to hip, lower smoothly.','Do not twist your torso.'],
+fly:['Cable chest fly','Dual pulleys · Two handles','12–15','With soft elbows, bring handles together in front of chest, then return slowly.','Avoid overstretching shoulders.'],
 hammer:['Hammer curl','Dumbbells','10–15','Curl with palms facing inward, elbows near sides, and lower slowly.','Avoid swinging.'],
-rear:['Cable rear-delt fly','Cable or dumbbells','12–20','With light weight, open arms outward and slightly back at shoulder height.','Avoid shrugging.'],
+rear:['Cable rear-delt fly','Crossed cables · Two handles','12–20','With light weight, open arms outward and slightly back at shoulder height.','Avoid shrugging.'],
 bridge:['Dumbbell glute bridge','Dumbbell + mat','10–15','Lie with knees bent, weight secured on hips. Press through heels to raise hips.','Do not overarch back.'],
-split:['Supported split squat','Bodyweight or dumbbells','8–10 per leg','Stagger feet, hold a support, lower by bending both knees, then rise.','Keep movement stable before adding weight.'],
-shoulder:['Seated dumbbell shoulder press','Dumbbells + bench','8–12','With back supported, press weights from shoulders up and lower under control.','Avoid arching lower back.'],
+split:['Supported split squat','Upright support · Optional dumbbells','8–10 per leg','Stagger feet, hold a support, lower by bending both knees, then rise.','Keep movement stable before adding weight.'],
+shoulder:['Seated dumbbell shoulder press','Two dumbbells · Upright bench','8–12','With back supported, press weights from shoulders up and lower under control.','Avoid arching lower back.'],
 curl:['Dumbbell biceps curl','Dumbbells','10–15','Curl weights while keeping elbows near your sides. Lower deliberately.','Avoid swinging.'],
 crunch:['Cable crunch','High cable + rope','10–15','Kneel and curl your ribs toward pelvis, keeping hips mostly fixed.','Do not pull with arms alone.'],
 reversecrunch:['Reverse crunch','Mat','12–15','On back, gently curl pelvis off floor toward ribs and lower slowly.','Avoid swinging legs.'],
@@ -167,7 +167,8 @@ function exerciseRow(k,it,i){
    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
   </button>
   <div id="editor-${i}" class="inline-editor" ${expanded?'':'hidden'}>
-   ${expanded?`<label>Exercise<select data-swap="${i}">${exerciseOptions(id)}</select></label>
+   ${expanded?`${completedSetControls(k,it,i)}
+    <label>Exercise<select data-swap="${i}">${exerciseOptions(id)}</select></label>
     <div class="rowflex">
      <strong>Planned sets</strong>
      <div class="stepper">
@@ -196,13 +197,13 @@ function overviewHTML(k,w,p){
    <button class="btn primary-action" data-startworkout="1" ${w.items.length?'':'disabled'}>${title} <span>→</span></button>
   </div>
   ${dayStrip(k)}
-  <div class="sectionrow"><h2>Your workout</h2><span class="tiny muted">${w.items.length} exercise${w.items.length===1?'':'s'}</span></div>
+  <div class="sectionrow"><h2>Your workout</h2>${undoLastButton(k,w)||`<span class="tiny muted">${w.items.length} exercise${w.items.length===1?'':'s'}</span>`}</div>
   ${rows?`<div class="preview-card">${rows}</div>`:'<p class="muted">Add an exercise to start this workout.</p>'}
   <div class="add-row"><select id="addExercise" aria-label="Choose exercise">${exerciseOptions()}</select>
    <button class="btn small" data-addexercise="1">+ Add</button></div>
   <div class="rowflex">
    <button class="text-action" data-resetplan="1">Restore original day</button>
-   ${logged?'<button class="text-action" data-action="resetday">Reset day</button>':''}
+   ${logged?'<button class="text-action" data-action="resetday">Uncheck workout</button>':''}
   </div>`;
 }
 
@@ -233,7 +234,7 @@ function focusPosition(k,w){
 
 function setStage(k,w,pos,lastSet){
  const it=w.items[pos.i],id=it[0],key=uid(it,pos.i);
- const [name,,range,cue]=EX[id],entry=sets(k,key)[pos.j]||{};
+ const [name,equipment,range,cue]=EX[id],entry=sets(k,key)[pos.j]||{};
  const timed=id==='sideplank';
  const target=timed?range:range.replace(/^(\S+)/,'$1 reps');
  const attrs=`data-ex="${esc(key)}" data-index="${pos.j}"`;
@@ -244,7 +245,11 @@ function setStage(k,w,pos,lastSet){
     <span class="session-set-chip">SET ${pos.j+1} OF ${count(it)}</span>
    </div>
    <h1 class="session-exercise-title">${esc(name)}</h1>
-   <div class="session-illustration">${diagram(id)}</div>
+   <div class="equipment-caption">${esc(equipment)}</div>
+   <button class="session-illustration" data-enlarge="${id}" aria-label="Enlarge ${esc(name)} start and finish pictures">
+    ${diagram(id)}
+    <svg class="expand-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg>
+   </button>
    <div class="session-cue">${esc(cue)}</div>
    <div class="session-info-row">
     <span>${esc(target)}</span>
@@ -292,11 +297,15 @@ function focusHTML(k,w,previousPct){
  const p=progress(k);
  const list=w.items.map((it,i)=>{
   const n=count(it),logged=sets(k,uid(it,i)).slice(0,n).filter(row=>row?.done).length;
-  return `<button class="focus-list-row ${pos.i===i?'focused':''}" data-focusjump="${i}">
+  const partial=logged>0&&logged<n;
+  return `<div class="exercise-link ${pos.i===i?'focused':''}">
+   <button class="focus-list-row" data-focusjump="${i}">
    <span class="focus-number">${logged===n?'✓':i+1}</span>
    <span class="focus-list-title">${esc(EX[it[0]][0])}<small>${it[2]==='abs'?'ABS · ':''}${logged} / ${n} sets</small></span>
-   <span class="focus-list-arrow">${logged===n?'View':'→'}</span>
-  </button>`;
+   <span class="focus-list-arrow">${logged===n?'View sets':'→'}</span>
+   </button>
+   ${partial?`<button class="text-action" data-review="${i}" aria-label="View completed sets for ${esc(EX[it[0]][0])}">View sets</button>`:''}
+  </div>`;
  }).join('');
  let stage;
  if(pos.i<0){
@@ -320,7 +329,7 @@ function focusHTML(k,w,previousPct){
   <section class="session-top">
    <div class="session-heading">
     <button class="back-button" data-finishworkout="1">← Exit</button>
-    <span class="session-center">${esc(w.name.toUpperCase())}</span>
+    ${undoLastButton(k,w)||`<span class="session-center">${esc(w.name.toUpperCase())}</span>`}
     <button class="session-list-link" data-jumplist="1">List ↓</button>
    </div>
    ${workoutMeter(p,previousPct)}
@@ -367,7 +376,9 @@ function finishSet(withTimer){
  const k=selectedDate,w=workoutFor(k),pos=focusPosition(k,w);
  if(pos.i<0)return;
  const previousPct=progress(k).pct;
- setEntry(k,uid(w.items[pos.i],pos.i),pos.j).done=true;
+ const entry=setEntry(k,uid(w.items[pos.i],pos.i),pos.j);
+ entry.done=true;
+ entry.completedAt=Date.now();
  const next=focusPosition(k,w);
  db.flow[k]={
   index:next.i,set:next.j,
@@ -391,15 +402,65 @@ function beginFocusTick(){
 function jumpToExercise(i){
  const it=workoutFor(selectedDate).items[i];
  if(!it)return;
- const rows=sets(selectedDate,uid(it,i));
- if(done(selectedDate,uid(it,i),it)){
-  const logs=rows.slice(0,count(it)).map((row,j)=>
-   '<p>Set '+(j+1)+' · '+setDescription(row,it[0])+'</p>');
-  return dialog('<div class="eyebrow">COMPLETED</div><h2>'+esc(EX[it[0]][0])+'</h2>'+logs.join(''));
- }
+ if(done(selectedDate,uid(it,i),it))return reviewSets(i);
  db.flow[selectedDate]={index:i,set:0,restUntil:0};
  save();
  openScreen('today');
+}
+
+function reviewSets(i){
+ const it=workoutFor(selectedDate).items[i];
+ dialog('<div class="eyebrow">COMPLETED SETS</div><h2>'+esc(EX[it[0]][0])+'</h2>'+completedSetControls(selectedDate,it,i));
+}
+
+function completedSetControls(k,it,i){
+ const rows=sets(k,uid(it,i)).slice(0,count(it,k));
+ const controls=rows.map((row,j)=>row?.done?`<div class="rowflex">
+  <span>Set ${j+1} · ${setDescription(row,it[0])}</span>
+  <button class="text-action" data-undo="${i}" data-set="${j}" aria-label="Undo set ${j+1}">Undo</button>
+ </div>`:'').join('');
+ if(!controls)return '';
+ const all=rows.filter(row=>row?.done).length>1?
+  `<button class="text-action" data-undo="${i}" data-set="all">Uncheck exercise</button>`:'';
+ return `<div class="logged-sets">${controls}${all}</div>`;
+}
+
+// The most recent set can be anywhere in the list, including a skipped exercise.
+function undoLastButton(k,w){
+ let latest=0,button='';
+ w.items.forEach((it,i)=>{
+  sets(k,uid(it,i)).slice(0,count(it,k)).forEach((row,j)=>{
+   if(row?.done&&row.completedAt>latest){
+    latest=row.completedAt;
+    button=`<button class="undo-last" data-undo="${i}" data-set="${j}"
+     aria-label="Undo last set, ${esc(EX[it[0]][0])}, set ${j+1}">
+     <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
+      <path d="M8 3 3 8l5 5 M3 8h9a5 5 0 0 1 0 10H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+     </svg>Undo last set</button>`;
+   }
+  });
+ });
+ return button;
+}
+function undoSet(i,target){
+ const k=selectedDate,it=workoutFor(k).items[i];
+ if(!it)return;
+ const rows=sets(k,uid(it,i)).slice(0,count(it,k));
+ const all=target==='all';
+ const j=all?rows.findIndex(row=>row?.done):Number(target);
+ if(!rows[j]?.done)return;
+ if(all&&!confirm('Uncheck all sets for '+EX[it[0]][0]+'? Weights and reps will stay saved.'))return;
+ (all?rows:[rows[j]]).forEach(uncheck);
+ db.flow[k]={index:i,set:j,restUntil:0};
+ closeDialog();
+ save();
+ render();
+ if(db.activeWorkouts[k])window.scrollTo(0,0);
+}
+function uncheck(row){
+ if(!row)return;
+ row.done=false;
+ delete row.completedAt;
 }
 
 function setDescription(row,id){
@@ -441,7 +502,7 @@ function handleAction(key){
   try{replaceData(fresh())}catch{alert('Could not clear local data.')}
  }
  if(key==='resetday'&&confirm('Uncheck all sets for this day? Weights and reps remain saved.')){
-  Object.values(db.sessions[selectedDate]||{}).forEach(arr=>arr.forEach(r=>{if(r)r.done=false}));
+  Object.values(db.sessions[selectedDate]||{}).forEach(arr=>arr.forEach(uncheck));
   delete db.flow[selectedDate];
   save();
   openScreen('today');
@@ -453,6 +514,13 @@ document.addEventListener('click',e=>{
  const d=t.dataset;
  if(d.tab)openScreen(d.tab,d.tab==='today'?localKey(new Date()):selectedDate);
  else if(d.close)closeDialog();
+ else if(d.undo!==undefined)undoSet(Number(d.undo),d.set);
+ else if(d.review!==undefined)reviewSets(Number(d.review));
+ else if(d.enlarge){
+  const box=t.getBoundingClientRect();
+  const end=d.phase?d.phase==='finish':e.clientX>box.left+box.width/2;
+  showMovement(d.enlarge,end);
+ }
  else if(d.startworkout||d.finishworkout){
   db.activeWorkouts[selectedDate]=!!d.startworkout;
   save();
@@ -523,7 +591,7 @@ document.addEventListener('change',e=>{
   save();
  }
 });
-document.getElementById('infoButton').onclick=()=>dialog('<div class="eyebrow">FORGE FIT</div><h2>Your 5-day training tracker</h2><p>Choose a day and start your workout. Enter weight and reps, then finish the set with or without a rest timer. Use List to jump to another exercise or review finished sets.</p><p>Your workouts save on this device. Export a backup in Settings before switching devices.</p>');
+document.getElementById('infoButton').onclick=()=>dialog('<div class="eyebrow">FORGE FIT</div><h2>Your 5-day training tracker</h2><p>Choose a day and start your workout. Enter weight and reps, then finish the set with or without a rest timer. Tap a picture to see each position up close. Use List to jump to an exercise or undo a completed set.</p><p>Your workouts save on this device. Export a backup in Settings before switching devices.</p>');
 document.getElementById('importFile').onchange=async e=>{
  const file=e.target.files[0];
  if(!file)return;

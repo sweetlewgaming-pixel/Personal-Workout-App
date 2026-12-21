@@ -1,4 +1,4 @@
-const CACHE = 'forge-fit-v1-5-progress-1';
+const CACHE = 'forge-fit-v1-5-guides-1';
 const FILES = [
   './', './index.html', './style.css', './diagrams.js', './progress.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.svg'

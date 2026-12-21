@@ -58,7 +58,7 @@ header.topbar{background:#0e1013;border-bottom:1px solid #24272c}
 .focus-set{font-size:11px;color:#e5e6e8;background:#2d3035;border-radius:9px;padding:7px 10px;font-weight:800;white-space:nowrap}
 .focus-card h1{font-size:clamp(26px,7vw,34px);margin:15px 0}
 .movement-diagram{width:100%;border-radius:16px;overflow:hidden}
-.movement-diagram svg{display:block;width:100%;height:auto}
+.movement-diagram>svg{display:block;width:100%;height:auto}
 .diagram-disclaimer{font-size:10px;color:#8f969f;text-align:center;margin:6px 0 15px}
 .focus-cue{font-size:14px;color:#e2e4e7;line-height:1.55;margin:12px 2px}
 .focus-target{font-size:12px;color:#b8bdc6;border-top:1px solid #373b41;padding-top:14px;margin-top:12px}
@@ -69,9 +69,11 @@ header.topbar{background:#0e1013;border-bottom:1px solid #24272c}
 .focus-links{flex-wrap:wrap;margin-top:10px}
 .focus-links .linkbutton{font-size:11px}
 .focus-list{background:#16181c;border:1px solid #33363c;border-radius:15px;overflow:hidden}
-.focus-list-row{display:flex;align-items:center;gap:12px;padding:14px;width:100%;text-align:left;border:0;border-bottom:1px solid #30343a;background:transparent;color:#f2f4f6}
-.focus-list-row:last-child{border-bottom:0}
-.focus-list-row.focused{background:#262b22}
+.focus-list-row{display:flex;align-items:center;gap:12px;padding:14px;width:100%;text-align:left;border:0;background:transparent;color:#f2f4f6}
+.exercise-link{display:flex;align-items:center}
+.exercise-link+.exercise-link{border-top:1px solid #30343a}
+.exercise-link.focused{background:#262b22}
+.exercise-link .text-action{flex:none;padding:0 14px;border-left:1px solid #42483a}
 .focus-number{width:30px;height:30px;flex-shrink:0;border-radius:9px;background:#35393f;display:grid;place-items:center;font-weight:850;font-size:12px}
 .focused .focus-number{background:var(--lime);color:#10130a}
 .focus-list-title{flex:1;font-weight:700;font-size:13px}
@@ -105,7 +107,7 @@ button:disabled{opacity:.5}
 .session-exercise-title{font-size:clamp(23px,6.7vw,33px);line-height:1.05;letter-spacing:-.8px;margin:8px 0 7px}
 .session-illustration{display:flex;align-items:center;justify-content:center;min-height:96px;flex:1 0 96px;position:relative;margin:0 -2px}
 .session-illustration .movement-diagram{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:0}
-.session-illustration .movement-diagram svg{width:100%;height:100%;max-height:335px}
+.session-illustration .movement-diagram>svg{width:100%;height:100%;max-height:335px}
 .session-cue{font-size:14px;line-height:1.35;color:#d9dde1;margin:7px 0}
 .session-info-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#bac0c8}
 .session-info-row button{min-height:44px;font-size:13px;color:var(--lime);background:none;border:0;font-weight:700;padding:4px 0}
@@ -233,3 +235,28 @@ html:not(:has(.session-shell)){scroll-padding-bottom:calc(80px + env(safe-area-i
 .lift-log time{font-size:12px;color:#b9bec7}
 .lift-log span{text-align:right;overflow-wrap:anywhere}
 .lift-log:first-of-type span{color:var(--lime);font-weight:650}
+
+/* Movement cues and corrections */
+.session-illustration{width:100%;padding:0;margin:0;color:inherit;border:0;background:none;cursor:zoom-in}
+.equipment-caption{color:#bcc3cc;font-size:13px;margin:0 0 7px}
+.session-exercise-title{margin-bottom:3px}
+.expand-icon{position:absolute;right:4px;top:4px;width:24px;height:24px;padding:3px;background:#101316cc;stroke:#cfd4db;stroke-width:1.7;fill:none;border-radius:5px}
+.movement-detail{text-align:center}
+.movement-detail .eyebrow{text-align:left}
+.movement-detail h2{margin:20px 0 4px;font-size:22px}
+.movement-detail .gear-label{color:#bbc3ce;font-size:14px;margin-top:0}
+.phase-switch{display:flex;gap:6px;padding:4px;border-radius:13px;background:#0f1114;margin-bottom:10px}
+.phase-switch button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:#c1c7ce;font-size:14px;font-weight:750}
+.phase-switch [aria-pressed=true]{background:var(--lime);color:#141811}
+.movement-detail .movement-diagram{background:#13161a;margin-bottom:10px}
+.movement-detail .movement-diagram>svg{height:min(38dvh,345px)}
+.movement-detail strong{color:var(--lime);font-size:18px}
+.movement-detail p{font-size:14px}
+.logged-sets{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px;font-size:14px}
+.logged-sets .text-action{min-width:52px}
+.undo-last{display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:44px;color:var(--lime);background:transparent;border:0;font-size:13px;font-weight:750;padding:0 6px}
+.focus-list-arrow{font-size:14px}
+@media(max-height:660px){
+ .equipment-caption{font-size:11px;margin-bottom:3px}
+ .session-illustration{min-height:72px;flex-basis:72px}
+}
