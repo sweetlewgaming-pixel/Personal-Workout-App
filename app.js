@@ -42,11 +42,11 @@ const formatDate=k=>dateFrom(k).toLocaleDateString('en-US',{weekday:'long',month
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fresh=()=>({sessions:{},settings:{beginner:true,restSeconds:90,startDate:localKey(new Date()),weightUnit:'lb'}});
 let db;try{db=JSON.parse(localStorage.getItem(KEY));if(!db?.sessions||!db?.settings)db=fresh()}catch{db=fresh()}
-db.activeWorkouts ??= {}; 
+db.activeWorkouts ??= {}; db.flow ??= {}; db.workouts ??= {}; for(const day of Object.keys(db.workouts))if(W[Number(day)]?.items)W[Number(day)].items=db.workouts[day]; 
 let tab='today',selectedDate=localKey(new Date()),expanded='',timerEnd=0,timerInterval=null,celebrate=false;
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
 const count=it=>db.settings.beginner?Math.min(2,it[1]):it[1];
-const uid=(it,i)=>i+'-'+it[0];
+const uid=(it,i)=>it[3]||i+'-'+it[0];
 const sets=(date,id)=>db.sessions[date]?.[id]||[];
 const done=(date,id,it)=>Array.from({length:count(it)},(_,i)=>!!sets(date,id)[i]?.done).every(Boolean);
 function progress(date){const items=W[dayIndex(date)].items;let completed=items.filter((it,i)=>done(date,uid(it,i),it)).length;return {completed,total:items.length,pct:items.length?Math.round(completed/items.length*100):0}}
@@ -58,39 +58,148 @@ function exerciseHTML(it,i){
  const rows=Array.from({length:n},(_,j)=>{const r=sets(selectedDate,key)[j]||{};return '<div class="setrow"><span>'+(j+1)+'</span><input aria-label="Set '+(j+1)+' weight" type="number" min="0" step=".5" inputmode="decimal" placeholder="'+esc(last.weight||'—')+'" value="'+esc(r.weight??'')+'" data-field="weight" data-ex="'+key+'" data-index="'+j+'"><input aria-label="Set '+(j+1)+' repetitions" type="number" min="0" inputmode="numeric" placeholder="reps" value="'+esc(r.reps??'')+'" data-field="reps" data-ex="'+key+'" data-index="'+j+'"><button class="setcheck '+(r.done?'checked':'')+'" data-check="'+key+'" data-index="'+j+'">'+(r.done?'✓':'○')+'</button></div>'}).join('');
  return '<article class="card exercisecard '+(complete?'exercise-finished':'')+'"><div class="exercisehead"><button class="excheck '+(complete?'checked':'')+'" data-complete="'+key+'" aria-label="'+(complete?'Uncheck':'Complete')+' '+esc(ex[0])+'">'+(complete?'✓':'')+'</button><button class="exopen" data-open="'+key+'" aria-expanded="'+open+'"><span class="exdetails"><strong>'+esc(ex[0])+'</strong><small>'+n+' sets · '+esc(ex[2])+(last.weight?' · Last '+esc(last.weight)+' '+esc(db.settings.weightUnit):'')+'</small></span><span class="chevron '+(open?'rotated':'')+'">⌄</span></button></div>'+(open?'<div class="exercisebody"><div class="sethead"><span>SET</span><span>WEIGHT ('+esc(db.settings.weightUnit)+')</span><span>REPS</span><span>DONE</span></div>'+rows+'<div class="rowactions"><button class="linkbutton" data-guide="'+id+'">How to do it + video ↗</button><button class="btn small secondary" data-timerstart="'+db.settings.restSeconds+'">Rest '+db.settings.restSeconds+'s</button></div></div>':'')+'</article>';
 }
-function todayHTML(){
- const k=selectedDate,w=W[dayIndex(k)],p=progress(k),now=localKey(new Date()),active=!!db.activeWorkouts[k];
- const strip='<div class="daystrip">'+['M','T','W','T','F','S','S'].map((label,i)=>{const date=addDays(monday(k),i);return '<button class="daybutton '+(date===k?'active ':'')+(date===now?'todaymark':'')+'" data-day="'+date+'">'+label+'<strong>'+dateFrom(date).getDate()+'</strong></button>'}).join('')+'</div>';
- if(!w.items.length)return '<div class="eyebrow">REST & RECOVERY · '+formatDate(k)+'</div><div class="rest-hero"><span class="rest-symbol">☾</span><h1>Recovery day.</h1><p>Muscle grows between sessions, too. Rest, refuel, and come back ready.</p></div>'+strip+'<div class="sectionrow"><h2>Up next</h2></div><div class="simple-card">Your next training day is '+esc(W[dayIndex(addDays(k,1))].items.length?W[dayIndex(addDays(k,1))].name:'coming soon')+'.</div>';
- const completed=p.completed===p.total;
- if(!active){
-   const workoutNames=w.items.filter(it=>it[2]!=='abs').map(it=>'<div class="preview-row"><span class="preview-dot"></span><span>'+esc(EX[it[0]][0])+'</span><span class="preview-meta">'+count(it)+' sets</span></div>').join('');
-   const abNames=w.items.filter(it=>it[2]==='abs').map(it=>'<div class="preview-row"><span class="preview-dot abs-dot"></span><span>'+esc(EX[it[0]][0])+'</span><span class="preview-meta">'+count(it)+' sets</span></div>').join('');
-   const startLabel=p.completed>0?'Resume workout':'Start workout';
-   return '<div class="eyebrow">YOUR TRAINING · '+formatDate(k)+'</div><div class="overview-hero"><div class="overview-kicker">'+(k===now?'TODAY’S WORKOUT':'SELECTED WORKOUT')+'</div><h1>'+esc(w.name)+'</h1><p>'+esc(w.sub)+'</p><div class="overview-metrics"><span>◷ UP TO 60 MIN</span><span>▣ '+w.items.length+' EXERCISES</span></div><button class="btn primary-action" data-startworkout="1">'+(completed?'Review completed workout':startLabel)+' <span>→</span></button>'+(p.completed>0?'<div class="resume-note">'+p.completed+' of '+p.total+' exercises checked off · saved on this device</div>':'')+'</div>'+strip+'<div class="sectionrow"><h2>Workout preview</h2><span class="pill">YOUR PLAN</span></div><div class="preview-card">'+workoutNames+'</div>'+(abNames?'<div class="sectionrow"><h2>Abs</h2><span class="pill">INCLUDED</span></div><div class="preview-card">'+abNames+'</div>':'')+'<p class="tiny muted overview-footnote">Tap Start workout to check off exercises, track weights and reps, and view exercise demos.</p>';
+
+const diagramTypes={
+ bench:'press',incline:'press',shoulder:'overhead',pulldown:'pull',row:'row',onearm:'row',lateral:'raise',rear:'raise',fly:'fly',
+ pushdown:'push',curl:'curl',hammer:'curl',goblet:'squat',split:'squat',reverse:'lunge',rdl:'hinge',bridge:'bridge',
+ calf:'calf',deadbug:'floor',reversecrunch:'floor',crunch:'crunch',sideplank:'plank'
+};
+function diagram(id){
+ const type=diagramTypes[id]||'stand';
+ const line=(x1,y1,x2,y2,c='#c5ccd5',w=7)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>';
+ const path=(d,c='#c5ccd5',w=7)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+ const head=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="14" fill="#9da6b2"/>';
+ const weight=(x,y)=>'<rect x="'+(x-9)+'" y="'+(y-5)+'" width="18" height="10" rx="3" fill="#d5ff56"/>';
+ const arrow='<path d="M 185 135 L 218 135 M 210 126 L 219 135 L 210 144" fill="none" stroke="#d5ff56" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+ function figure(cx,after){
+  const green='#d5ff56',grey='#c5ccd5';let s='';
+  if(['press','floor','bridge','plank'].includes(type)){
+   s+=line(cx-65,188,cx+64,188,'#525860',5);
+   s+=head(cx-54,164);s+=line(cx-38,170,cx+26,170);
+   if(type==='press'){s+=line(cx-5,169,cx+(after?9:-6),after?95:126,green);s+=weight(cx+(after?9:-6),after?95:126);s+=line(cx+26,170,cx+52,195)+line(cx+52,195,cx+67,179);}
+   if(type==='floor'){s+=line(cx-6,170,cx+(after?16:41),after?121:160,green)+line(cx+(after?16:41),after?121:160,cx+59,after?110:142,green);}
+   if(type==='bridge'){s+=path(after?('M '+(cx-38)+' 170 L '+cx+' 130 L '+(cx+30)+' 170'):('M '+(cx-38)+' 170 L '+cx+' 169 L '+(cx+30)+' 170'),green)+line(cx+30,170,cx+58,193);}
+   if(type==='plank'){s+=line(cx-45,181,cx+55,after?150:177,green)+line(cx+55,after?150:177,cx+63,187);}
+  }else{
+   const y=after&&['squat','lunge'].includes(type)?103:76;
+   s+=head(cx,y);s+=line(cx,y+15,cx,y+89);
+   if(type==='squat'||type==='lunge'){s+=line(cx,y+89,cx-26,after?194:194)+line(cx,y+89,cx+26,after?194:194);s+=line(cx,y+40,cx+27,y+47,green)+weight(cx+28,y+47);}
+   else if(type==='hinge'){s+=path(after?('M '+cx+' 91 L '+(cx+46)+' 136 L '+(cx+44)+' 179'):('M '+cx+' 91 L '+cx+' 165'),green)+line(cx,165,cx-17,195)+line(cx,165,cx+23,195)+weight(cx+44,179);}
+   else {s+=line(cx,y+89,cx-24,195)+line(cx,y+89,cx+24,195);
+    if(type==='curl'){s+=line(cx,y+38,cx+25,after?y+19:y+83,green)+weight(cx+25,after?y+19:y+83);}
+    else if(type==='overhead'){s+=line(cx,y+38,cx+31,after?y-18:y+29,green)+weight(cx+31,after?y-18:y+29);}
+    else if(type==='raise'||type==='fly'){s+=line(cx,y+36,cx+(after?61:19),after?y+36:y+84,green)+weight(cx+(after?61:19),after?y+36:y+84);}
+    else if(type==='pull'){s+=line(cx,y+35,cx+33,after?y+9:y-50,green)+line(cx+33,after?y+9:y-50,cx+57,after?y+9:y-50,green);}
+    else if(type==='row'){s+=line(cx,y+37,cx+(after?30:56),after?y+30:y+82,green)+weight(cx+(after?30:56),after?y+30:y+82);}
+    else if(type==='push'){s+=line(cx,y+40,cx+29,after?y+86:y+38,green)+weight(cx+29,after?y+86:y+38);}
+    else if(type==='calf'){s+=line(cx-24,195,cx-24,after?182:195,green)+line(cx+24,195,cx+24,after?182:195,green);}
+    else if(type==='crunch'){s+=path(after?('M '+cx+' 91 Q '+(cx+44)+' 119 '+(cx+16)+' 150'):('M '+cx+' 91 L '+cx+' 165'),green);}
+    else s+=line(cx,y+40,cx+25,y+75,green);
+   }
+  }
+  return s;
  }
- const bar='<section class="stickyprogress '+(completed?'all-done ':'')+(celebrate?'celebrate':'')+'" role="status"><div class="progress-top"><span class="progress-title">'+(completed?'WORKOUT COMPLETE':'WORKOUT PROGRESS')+'</span><strong class="progress-percent">'+p.pct+'<small>%</small></strong></div><div class="progress-track" role="progressbar" aria-valuenow="'+p.pct+'" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width:'+p.pct+'%"></div></div><div class="progress-sub"><span>'+p.completed+' / '+p.total+' exercises · abs included</span><span>'+(completed?'★ DONE':'KEEP GOING')+'</span></div><div class="progress-burst">✦ ✧ ✦</div></section>';
- celebrate=false;
- return '<div class="active-toolbar"><button class="back-button" data-finishworkout="1">← Back to overview</button><span class="session-label">● IN SESSION</span></div><div class="active-heading"><div class="eyebrow">'+formatDate(k)+' · 60 MIN MAX</div><h1>'+esc(w.name)+'</h1></div>'+bar+'<div class="activity-instructions">Tap the circle to complete an exercise. Tap ⌄ for weight, reps and a demo.</div><div class="sectionrow"><h2>Exercises</h2></div>'+w.items.map((it,i)=>it[2]==='abs'?'':exerciseHTML(it,i)).join('')+(w.items.some(it=>it[2]==='abs')?'<div class="sectionrow"><h2>Abs</h2><span class="pill">COUNTS ABOVE</span></div>'+w.items.map((it,i)=>it[2]==='abs'?exerciseHTML(it,i):'').join(''):'')+'<button class="btn finish-button" data-finishworkout="1">'+(completed?'Finish workout ✓':'Save & exit workout')+'</button><button class="btn secondary reset" data-action="resetday">Reset checkmarks</button>';
+ const svg='<svg viewBox="0 0 400 252" role="img" aria-label="Simplified start and finish positions for '+esc(EX[id][0])+'" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="398" height="250" rx="16" fill="#101317" stroke="#30343c"/><path d="M200 25 V226" stroke="#30343c" stroke-dasharray="4 8"/>'+figure(96,false)+arrow+figure(294,true)+'<text x="96" y="235" text-anchor="middle" font-size="12" font-weight="800" fill="#8b929d">START</text><text x="294" y="235" text-anchor="middle" font-size="12" font-weight="800" fill="#d5ff56">FINISH</text></svg>';
+ return '<div class="movement-diagram">'+svg+'</div><div class="diagram-disclaimer">Simplified movement cue · see instructions for correct form</div>';
+}
+function dayStrip(k){
+ const now=localKey(new Date());return '<div class="daystrip">'+['M','T','W','T','F','S','S'].map((label,i)=>{const date=addDays(monday(k),i);return '<button class="daybutton '+(date===k?'active ':'')+(date===now?'todaymark':'')+'" data-day="'+date+'">'+label+'<strong>'+dateFrom(date).getDate()+'</strong></button>'}).join('')+'</div>';
+}
+function editListHTML(w){
+ const rows=w.items.map((it,i)=>'<div class="edit-row"><div class="edit-info"><strong>'+esc(EX[it[0]][0])+'</strong><small>'+esc(EX[it[0]][2])+(it[2]==='abs'?' · ABS':'')+'</small></div><label class="set-label">Sets <input data-editsets="'+i+'" type="number" min="1" max="8" value="'+it[1]+'" inputmode="numeric"></label><button class="edit-remove" data-remove="'+i+'" aria-label="Remove '+esc(EX[it[0]][0])+'">×</button></div>').join('');
+ const choices=Object.keys(EX).map(id=>'<option value="'+id+'">'+esc(EX[id][0])+'</option>').join('');
+ return '<div class="edit-panel"><div class="rowflex"><strong>Edit '+esc(w.name)+'</strong><button class="btn small secondary" data-editmode="close">Done</button></div><p class="tiny muted">Changes apply to this weekday going forward. Your saved workout logs remain on your phone.</p>'+rows+'<div class="add-row"><select id="addExercise" aria-label="Choose exercise">'+choices+'</select><button class="btn small" data-addexercise="1">+ Add</button></div><button class="btn small secondary" data-resetplan="1">Restore original day</button></div>';
+}
+function overviewHTML(k,w,p){
+ const complete=p.total&&p.completed===p.total;
+ const names=w.items.map((it,i)=>'<div class="preview-row"><span class="preview-dot '+(done(k,uid(it,i),it)?'dot-done':'')+'"></span><span>'+esc(EX[it[0]][0])+'</span><span class="preview-meta">'+count(it)+' sets'+(it[2]==='abs'?' · Abs':'')+'</span></div>').join('');
+ const title=complete?'Review workout':p.completed?'Resume workout':'Start workout';
+ return '<div class="eyebrow">YOUR TRAINING · '+formatDate(k)+'</div><div class="overview-hero"><div class="overview-kicker">WORKOUT OVERVIEW</div><h1>'+esc(w.name)+'</h1><p>'+esc(w.sub)+'</p><div class="overview-metrics"><span>◷ UP TO 60 MIN</span><span>▣ '+w.items.length+' EXERCISES</span></div><button class="btn primary-action" data-startworkout="1">'+title+' <span>→</span></button>'+(p.completed?'<div class="resume-note">'+p.completed+' of '+p.total+' completed · saved on this device</div>':'')+'</div>'+dayStrip(k)+'<div class="sectionrow"><h2>Your workout</h2><button class="btn small secondary" data-editmode="open">✎ Edit workout</button></div>'+(editing?editListHTML(w):'<div class="preview-card">'+names+'</div>')+'<p class="tiny muted overview-footnote">Edit exercises and set counts here. Tracking starts only when you tap Start workout.</p>';
+}
+function focusPosition(k,w){
+ const f=db.flow[k]||{};
+ const valid=Number.isInteger(f.index)&&f.index>=0&&f.index<w.items.length;
+ if(valid&&!(f.restUntil>0)) {
+  const i=f.index,j=Math.max(0,Math.min(count(w.items[i])-1,f.set||0));
+  if(!sets(k,uid(w.items[i],i))[j]?.done)return {i,j};
+ }
+ for(let i=0;i<w.items.length;i++)for(let j=0;j<count(w.items[i]);j++)if(!sets(k,uid(w.items[i],i))[j]?.done)return {i,j};
+ return {i:-1,j:0};
+}
+function focusHTML(k,w,p){
+ const pos=focusPosition(k,w),flow=db.flow[k]||{},resting=flow.restUntil>Date.now();
+ const progressBar='<section class="stickyprogress '+(p.completed===p.total?'all-done':'')+'"><div class="progress-top"><span class="progress-title">WORKOUT PROGRESS</span><strong class="progress-percent">'+p.pct+'<small>%</small></strong></div><div class="progress-track"><div class="progress-fill" style="width:'+p.pct+'%"></div></div><div class="progress-sub"><span>'+p.completed+' / '+p.total+' exercises · abs included</span><span>60 MIN MAX</span></div></section>';
+ let focus='';
+ if(p.total&&p.completed===p.total){focus='<div class="focus-card finish-celebration"><span class="focus-eyebrow">SESSION COMPLETE</span><h1>Workout finished.</h1><p>All exercises completed. Nice work.</p><button class="btn primary-action" data-finishworkout="1">Back to overview →</button></div>';}
+ else if(resting){
+  const it=w.items[flow.index]||w.items[0];
+  focus='<div class="focus-card rest-card"><span class="focus-eyebrow">RECOVER BETWEEN SETS</span><h1>Rest.</h1><div class="rest-clock" id="focusRestClock">--:--</div><p>Next up: '+esc(EX[it[0]][0])+' · set '+Math.min(count(it), (flow.set||0)+2)+' / '+count(it)+'</p><button class="btn primary-action" data-skiprest="1">Skip rest →</button></div>';
+ }else if(pos.i>=0){
+  const it=w.items[pos.i],id=it[0],ex=EX[id],uidKey=uid(it,pos.i),entry=sets(k,uidKey)[pos.j]||{},last=previous(id);
+  const remaining=pos.j+1<count(it);
+  focus='<div class="focus-card"><div class="focus-card-top"><span class="focus-eyebrow">EXERCISE '+(pos.i+1)+' OF '+w.items.length+'</span><span class="focus-set">SET '+(pos.j+1)+' / '+count(it)+'</span></div><h1>'+esc(ex[0])+'</h1>'+diagram(id)+'<p class="focus-cue">'+esc(ex[3])+'</p><div class="focus-target"><span>'+esc(ex[2])+' reps</span><span>'+esc(ex[1])+'</span></div><div class="focus-inputs"><label>WEIGHT ('+esc(db.settings.weightUnit)+')<input type="number" min="0" step=".5" inputmode="decimal" data-field="weight" data-ex="'+uidKey+'" data-index="'+pos.j+'" placeholder="'+esc(last.weight||'—')+'" value="'+esc(entry.weight??'')+'"></label><label>REPS <input type="number" min="0" inputmode="numeric" data-field="reps" data-ex="'+uidKey+'" data-index="'+pos.j+'" placeholder="'+esc(ex[2])+'" value="'+esc(entry.reps??'')+'"></label></div><button class="btn primary-action focus-rest-btn" data-focusrest="1">'+(pos.i===w.items.length-1&&pos.j===count(it)-1?'Complete last set ✓':'Finish set & Rest')+' <span>→</span></button><div class="focus-links"><button class="linkbutton" data-guide="'+id+'">Detailed instructions + video ↗</button><button class="linkbutton" data-focusadvance="1">Complete · no timer</button></div></div>';
+ }
+ const list=w.items.map((it,i)=>{const n=count(it),nDone=Array.from({length:n},(_,j)=>!!sets(k,uid(it,i))[j]?.done).filter(Boolean).length;return '<button class="focus-list-row '+(pos.i===i?'focused':'')+'" data-focusjump="'+i+'"><span class="focus-number">'+(nDone===n?'✓':i+1)+'</span><span class="focus-list-title">'+esc(EX[it[0]][0])+'<small>'+(it[2]==='abs'?'ABS · ':'')+nDone+' / '+n+' sets</small></span><span class="focus-list-arrow">→</span></button>'}).join('');
+ return '<div class="active-toolbar"><button class="back-button" data-finishworkout="1">← Workout overview</button><span class="session-label">● ACTIVE</span></div>'+progressBar+focus+'<div class="sectionrow"><h2>Full workout</h2><span class="pill">TAP TO JUMP</span></div><div class="focus-list">'+list+'</div><button class="btn secondary finish-button" data-finishworkout="1">Save & exit</button>';
+}
+function todayHTML(){
+ const k=selectedDate,w=W[dayIndex(k)],p=progress(k),active=!!db.activeWorkouts[k];
+ if(!w.items.length)return '<div class="eyebrow">REST & RECOVERY · '+formatDate(k)+'</div><div class="rest-hero"><span class="rest-symbol">☾</span><h1>Recovery day.</h1><p>Rest, refuel and be ready for your next session.</p></div>'+dayStrip(k);
+ return active?focusHTML(k,w,p):overviewHTML(k,w,p);
+}
+function editDayItems(fn){
+ const day=dayIndex(selectedDate),items=W[day].items.map((it,i)=>[it[0],it[1],it[2],uid(it,i)]);
+ fn(items);
+ W[day].items=items;db.workouts[day]=items;save();render();
+}
+function finishRest(){
+ clearInterval(focusTick);
+ const f=db.flow[selectedDate];if(!f)return;
+ f.restUntil=0;
+ const w=W[dayIndex(selectedDate)],pos=focusPosition(selectedDate,w);
+ f.index=pos.i;f.set=pos.j;save();render();
+}
+function startFocusRest(withTimer=true){
+ const w=W[dayIndex(selectedDate)],pos=focusPosition(selectedDate,w);
+ if(pos.i<0)return;
+ const it=w.items[pos.i],ref=uid(it,pos.i);
+ modify(selectedDate,ref,pos.j,r=>r.done=true);
+ const next=focusPosition(selectedDate,w);
+ db.flow[selectedDate]={index:next.i,set:next.j,restUntil:next.i<0||!withTimer?0:Date.now()+db.settings.restSeconds*1000};
+ save();render();
+ if(next.i>=0&&withTimer)beginFocusTick();
+}
+let editing=false,focusTick=null;
+function beginFocusTick(){
+ clearInterval(focusTick);
+ function run(){
+  const f=db.flow[selectedDate];if(!f?.restUntil){clearInterval(focusTick);return}
+  const left=Math.max(0,Math.ceil((f.restUntil-Date.now())/1000));
+  const clock=document.getElementById('focusRestClock');
+  if(clock)clock.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+  if(!left)finishRest();
+ }
+ run();focusTick=setInterval(run,500);
 }
 function planHTML(){return '<div class="eyebrow">YOUR TRAINING SPLIT</div><h1>The weekly plan</h1><p class="muted">Five days, Monday and Sunday off. Abs Tuesday, Thursday and Saturday. Workouts max 60 minutes.</p>'+W.map((w,i)=>'<div class="workoutsummary"><div><div class="subheading">'+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]+'</div><h3>'+esc(w.name)+'</h3><p>'+esc(w.sub)+' · '+w.items.length+' exercises</p></div><button class="btn small secondary" data-plan-day="'+i+'">Open</button></div>').join('')+'<div class="hint">Beginner mode uses two sets for each exercise. Increase only when comfortable and recovering well.</div>'}
 function historyHTML(){const dates=Object.keys(db.sessions).sort().reverse().filter(k=>progress(k).completed>0);const complete=dates.filter(k=>{const p=progress(k);return p.completed===p.total}).length;const countSets=dates.reduce((n,k)=>n+Object.values(db.sessions[k]).reduce((a,arr)=>a+arr.filter(x=>x?.done).length,0),0);return '<div class="eyebrow">TRACK YOUR WORK</div><h1>Workout history</h1><div class="statgrid"><div class="stat"><strong>'+dates.length+'</strong><span>Logged sessions</span></div><div class="stat"><strong>'+complete+'</strong><span>Fully completed</span></div><div class="stat"><strong>'+countSets+'</strong><span>Total sets</span></div></div>'+(dates.length?dates.map(k=>{const p=progress(k);return '<div class="card cardpad"><div class="rowflex between"><div><strong>'+formatDate(k)+'</strong><div class="muted tiny">'+esc(W[dayIndex(k)].name)+' · '+p.completed+'/'+p.total+'</div></div><button class="btn small secondary" data-history="'+k+'">View</button></div><div class="historybar"><span style="width:'+p.pct+'%"></span></div></div>'}).join(''):'<div class="empty">Complete an exercise to start your history.</div>')+'<div class="hint">Data is saved on this device only. Export periodic backups in Settings.</div>';}
-function settingsHTML(){return '<div class="eyebrow">MAKE IT YOURS</div><h1>Settings</h1><div class="card"><div class="settingrow"><strong>Beginner mode</strong><p>Two sets per exercise until you are ready for full sets.</p><label><input class="toggle" type="checkbox" id="beginner" '+(db.settings.beginner?'checked':'')+'> '+(db.settings.beginner?'On':'Off')+'</label></div><div class="settingrow"><strong>Rest timer</strong><p>Suggested: 90 seconds, up to 120 seconds for compound lifts.</p><input id="restSeconds" type="number" min="30" max="300" step="15" value="'+db.settings.restSeconds+'"> seconds</div><div class="settingrow"><strong>Weight units</strong><p>Changes labels only, not historical values.</p><button class="btn small '+(db.settings.weightUnit==='lb'?'':'secondary')+'" data-unit="lb">lb</button> <button class="btn small '+(db.settings.weightUnit==='kg'?'':'secondary')+'" data-unit="kg">kg</button></div><div class="settingrow"><strong>Backup workout history</strong><p>Save to iCloud Drive; imports replace your existing data.</p><button class="btn small" data-action="export">Export backup</button> <button class="btn small secondary" data-action="import">Import backup</button></div><div class="settingrow"><strong>Clear workout history</strong><p class="warning">Deletes saved data on this device.</p><button class="btn small outline" data-action="clear">Erase local data</button></div></div><div class="footnote">Forge Fit v1.2 · Local-first workout tracking</div>';}
+function settingsHTML(){return '<div class="eyebrow">MAKE IT YOURS</div><h1>Settings</h1><div class="card"><div class="settingrow"><strong>Beginner mode</strong><p>Two sets per exercise until you are ready for full sets.</p><label><input class="toggle" type="checkbox" id="beginner" '+(db.settings.beginner?'checked':'')+'> '+(db.settings.beginner?'On':'Off')+'</label></div><div class="settingrow"><strong>Rest timer</strong><p>Suggested: 90 seconds, up to 120 seconds for compound lifts.</p><input id="restSeconds" type="number" min="30" max="300" step="15" value="'+db.settings.restSeconds+'"> seconds</div><div class="settingrow"><strong>Weight units</strong><p>Changes labels only, not historical values.</p><button class="btn small '+(db.settings.weightUnit==='lb'?'':'secondary')+'" data-unit="lb">lb</button> <button class="btn small '+(db.settings.weightUnit==='kg'?'':'secondary')+'" data-unit="kg">kg</button></div><div class="settingrow"><strong>Backup workout history</strong><p>Save to iCloud Drive; imports replace your existing data.</p><button class="btn small" data-action="export">Export backup</button> <button class="btn small secondary" data-action="import">Import backup</button></div><div class="settingrow"><strong>Clear workout history</strong><p class="warning">Deletes saved data on this device.</p><button class="btn small outline" data-action="clear">Erase local data</button></div></div><div class="footnote">Forge Fit v1.3 · Local-first workout tracking</div>';}
+const DEFAULT_WORKOUTS=W.map(w=>JSON.parse(JSON.stringify(w.items)));
 function modify(k,id,n,fn){db.sessions[k]??={};db.sessions[k][id]??=[];db.sessions[k][id][n]??={};fn(db.sessions[k][id][n]);save()}
 function toggleExercise(id){const it=W[dayIndex(selectedDate)].items.find((x,i)=>uid(x,i)===id);if(!it)return;const check=!done(selectedDate,id,it);for(let n=0;n<count(it);n++)modify(selectedDate,id,n,r=>r.done=check);celebrate=check;render()}
-function toggleSet(id,n){modify(selectedDate,id,n,r=>r.done=!r.done);if(sets(selectedDate,id)[n].done)startTimer(db.settings.restSeconds);render()}
+function toggleSet(id,n){modify(selectedDate,id,n,r=>r.done=!r.done);if(sets(selectedDate,id)[n].done&&!db.activeWorkouts[selectedDate])startTimer(db.settings.restSeconds);render()}
 function dialog(html){document.getElementById('modalContent').innerHTML=html;document.getElementById('modal').classList.remove('hidden')}
 function closeDialog(){document.getElementById('modal').classList.add('hidden')}
 function guide(id){const x=EX[id],url='https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' proper form tutorial');dialog('<div class="eyebrow">EXERCISE GUIDE</div><h2>'+esc(x[0])+'</h2><span class="badge">'+esc(x[1])+'</span><div class="hr"></div><div class="subheading">How to perform</div><p>'+esc(x[3])+'</p><div class="subheading">Common mistake</div><p>'+esc(x[4])+'</p><div class="hint">Start light, maintain good form, and stop movements that cause pain.</div><a class="btn" href="'+url+'" target="_blank" rel="noopener noreferrer">Watch demonstration videos ↗</a>')}
 function startTimer(sec){clearInterval(timerInterval);timerEnd=Date.now()+sec*1000;document.getElementById('timer').classList.remove('hidden');tick();timerInterval=setInterval(tick,500)}
 function tick(){const sec=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));document.getElementById('timerText').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(!sec)clearInterval(timerInterval)}
 function exportBackup(){const b=new Blob([JSON.stringify({app:'ForgeFit',version:1,exported:new Date().toISOString(),data:db},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='forge-fit-backup-'+localKey(new Date())+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function handleAction(key){if(key==='export')exportBackup();if(key==='import')document.getElementById('importFile').click();if(key==='clear'&&confirm('Erase all saved workouts on this device?')){db=fresh();save();render()}if(key==='resetday'&&confirm('Uncheck all sets for this day? Weights and reps remain saved.')){Object.values(db.sessions[selectedDate]||{}).forEach(arr=>arr.forEach(r=>{if(r)r.done=false}));save();render()}}
-document.addEventListener('click',e=>{const t=e.target.closest('button,[data-close]');if(!t)return;const d=t.dataset;if(d.tab){tab=d.tab;expanded='';render()}else if(d.close)closeDialog();else if(d.startworkout){db.activeWorkouts[selectedDate]=true;save();expanded='';render()}else if(d.finishworkout){db.activeWorkouts[selectedDate]=false;save();expanded='';render()}else if(d.tabjump){tab=d.tabjump;render()}else if(d.day){selectedDate=d.day;expanded='';render()}else if(d.planDay!==undefined){selectedDate=addDays(monday(localKey(new Date())),Number(d.planDay));tab='today';expanded='';render()}else if(d.history){selectedDate=d.history;tab='today';render()}else if(d.open){expanded=expanded===selectedDate+'-'+d.open?'':selectedDate+'-'+d.open;render()}else if(d.complete)toggleExercise(d.complete);else if(d.check)toggleSet(d.check,Number(d.index));else if(d.guide)guide(d.guide);else if(d.timerstart)startTimer(Number(d.timerstart));else if(d.action)handleAction(d.action);else if(d.unit){db.settings.weightUnit=d.unit;save();render()}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.field){modify(selectedDate,t.dataset.ex,Number(t.dataset.index),r=>r[t.dataset.field]=t.value===''?'':Math.max(0,Number(t.value)))}else if(t.id==='beginner'){db.settings.beginner=t.checked;save();render()}else if(t.id==='restSeconds'){db.settings.restSeconds=Math.min(300,Math.max(30,Number(t.value)||90));save();render()}});
+function handleAction(key){if(key==='export')exportBackup();if(key==='import')document.getElementById('importFile').click();if(key==='clear'&&confirm('Erase all saved workouts on this device?')){db=fresh();W.forEach((w,i)=>{w.items=JSON.parse(JSON.stringify(DEFAULT_WORKOUTS[i]))});save();render()}if(key==='resetday'&&confirm('Uncheck all sets for this day? Weights and reps remain saved.')){Object.values(db.sessions[selectedDate]||{}).forEach(arr=>arr.forEach(r=>{if(r)r.done=false}));save();render()}}
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-close]');if(!t)return;const d=t.dataset;if(d.tab){tab=d.tab;expanded='';render()}else if(d.close)closeDialog();else if(d.startworkout){db.activeWorkouts[selectedDate]=true;save();expanded='';render();beginFocusTick()}else if(d.finishworkout){db.activeWorkouts[selectedDate]=false;clearInterval(focusTick);save();expanded='';render()}else if(d.editmode){editing=d.editmode==='open';render()}else if(d.remove!==undefined){editDayItems(items=>items.splice(Number(d.remove),1))}else if(d.addexercise){const id=document.getElementById('addExercise')?.value;if(EX[id])editDayItems(items=>items.push([id,2,['crunch','reversecrunch','sideplank'].includes(id)?'abs':undefined,'custom-'+Date.now()+'-'+Math.random().toString(36).slice(2)]))}else if(d.resetplan){if(confirm('Restore the original exercises for this day?')){const day=dayIndex(selectedDate);delete db.workouts[day];W[day].items=JSON.parse(JSON.stringify(DEFAULT_WORKOUTS[day]));save();render()}}else if(d.focusrest){startFocusRest(true)}else if(d.focusadvance){startFocusRest(false)}else if(d.skiprest){finishRest()}else if(d.focusjump!==undefined){const i=Number(d.focusjump),w=W[dayIndex(selectedDate)];if(w.items[i]){const n=count(w.items[i]),j=Array.from({length:n},(_,v)=>v).find(j=>!sets(selectedDate,uid(w.items[i],i))[j]?.done)??0;db.flow[selectedDate]={index:i,set:j,restUntil:0};save();render();window.scrollTo({top:0,behavior:'smooth'})}}else if(d.tabjump){tab=d.tabjump;render()}else if(d.day){selectedDate=d.day;expanded='';render()}else if(d.planDay!==undefined){selectedDate=addDays(monday(localKey(new Date())),Number(d.planDay));tab='today';expanded='';render()}else if(d.history){selectedDate=d.history;tab='today';render()}else if(d.open){expanded=expanded===selectedDate+'-'+d.open?'':selectedDate+'-'+d.open;render()}else if(d.complete)toggleExercise(d.complete);else if(d.check)toggleSet(d.check,Number(d.index));else if(d.guide)guide(d.guide);else if(d.timerstart)startTimer(Number(d.timerstart));else if(d.action)handleAction(d.action);else if(d.unit){db.settings.weightUnit=d.unit;save();render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.field){modify(selectedDate,t.dataset.ex,Number(t.dataset.index),r=>r[t.dataset.field]=t.value===''?'':Math.max(0,Number(t.value)))}else if(t.dataset.editsets!==undefined){const n=Number(t.dataset.editsets),v=Math.max(1,Math.min(8,Number(t.value)||2));editDayItems(items=>{if(items[n])items[n][1]=v})}else if(t.id==='beginner'){db.settings.beginner=t.checked;save();render()}else if(t.id==='restSeconds'){db.settings.restSeconds=Math.min(300,Math.max(30,Number(t.value)||90));save();render()}});
 document.getElementById('infoButton').onclick=()=>dialog('<div class="eyebrow">FORGE FIT</div><h2>Your 5-day training tracker</h2><p>Tap an exercise circle to complete it; expand with the arrow to log weights and reps, or see tutorials. Everything saves on this device.</p><p>Monday and Sunday are rest days. Abs on Tuesday, Thursday and Saturday. Keep workouts to 60 minutes.</p>');
 document.getElementById('timerClose').onclick=()=>{clearInterval(timerInterval);document.getElementById('timer').classList.add('hidden')};
 document.getElementById('timerMinus').onclick=()=>{timerEnd-=15000;tick()};
 document.getElementById('timerPlus').onclick=()=>{timerEnd+=15000;tick()};
-document.getElementById('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(s=>{const b=JSON.parse(s);if(b.app!=='ForgeFit'||!b.data?.sessions||!b.data?.settings)throw Error('Invalid Forge Fit backup');if(!confirm('Replace all local workouts with this backup?'))return;db=b.data;save();tab='history';render();alert('Backup imported')}).catch(err=>alert(err.message));e.target.value=''};
-render();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+document.getElementById('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(s=>{const b=JSON.parse(s);if(b.app!=='ForgeFit'||!b.data?.sessions||!b.data?.settings)throw Error('Invalid Forge Fit backup');if(!confirm('Replace all local workouts with this backup?'))return;db=b.data;db.workouts??={};db.flow??={};db.activeWorkouts??={};W.forEach((w,i)=>w.items=db.workouts[i]||JSON.parse(JSON.stringify(DEFAULT_WORKOUTS[i])));save();tab='history';render();alert('Backup imported')}).catch(err=>alert(err.message));e.target.value=''};
+render();if(db.flow[selectedDate]?.restUntil)beginFocusTick();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
