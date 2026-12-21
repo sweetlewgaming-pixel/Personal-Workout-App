@@ -233,6 +233,11 @@ function focusHTML(k,w,p){
  const list=w.items.map((it,i)=>{const n=count(it),nDone=Array.from({length:n},(_,j)=>!!sets(k,uid(it,i))[j]?.done).filter(Boolean).length;return '<button class="focus-list-row '+(pos.i===i?'focused':'')+'" data-focusjump="'+i+'"><span class="focus-number">'+(nDone===n?'✓':i+1)+'</span><span class="focus-list-title">'+esc(EX[it[0]][0])+'<small>'+(it[2]==='abs'?'ABS · ':'')+nDone+' / '+n+' sets</small></span><span class="focus-list-arrow">→</span></button>'}).join('');
  return '<div class="session-shell">'+top+focus+'<section id="workoutList" class="session-list-section"><div class="sectionrow"><h2>Full workout</h2><span class="pill">TAP TO JUMP</span></div><div class="focus-list">'+list+'</div><button class="btn secondary finish-button" data-finishworkout="1">Save & exit workout</button></section></div>';
 }
+function todayHTML(){
+ const k=selectedDate,w=W[dayIndex(k)],p=progress(k),active=!!db.activeWorkouts[k];
+ if(!w.items.length)return '<div class="eyebrow">REST & RECOVERY · '+formatDate(k)+'</div><div class="rest-hero"><span class="rest-symbol">☾</span><h1>Recovery day.</h1><p>Rest, refuel and be ready for your next session.</p></div>'+dayStrip(k);
+ return active?focusHTML(k,w,p):overviewHTML(k,w,p);
+}
 function editDayItems(fn){
  const day=dayIndex(selectedDate),items=W[day].items.map((it,i)=>[it[0],it[1],it[2],uid(it,i)]);
  fn(items);
