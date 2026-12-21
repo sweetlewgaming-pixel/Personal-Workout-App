@@ -25,11 +25,11 @@ sideplank:['Side plank','Mat','20–40 sec per side','Elbow under shoulder, rais
 };
 const W=[
 {name:'Rest day',sub:'Recover and refuel',items:[]},
-{name:'Upper A',sub:'Chest · Back · Triceps + Abs',items:[['bench',3],['pulldown',3],['incline',2],['row',2],['lateral',2],['pushdown',2],['crunch',2,'abs'],['reversecrunch',2,'abs']]},
-{name:'Lower A',sub:'Quads · Legs',items:[['goblet',3],['rdl',3],['reverse',2],['calf',3],['deadbug',2]]},
-{name:'Upper B',sub:'Back · Chest · Biceps + Abs',items:[['pulldown',3],['onearm',3],['bench',2],['fly',2],['hammer',2],['rear',2],['deadbug',2,'abs'],['sideplank',2,'abs']]},
-{name:'Lower B',sub:'Glutes · Hamstrings',items:[['rdl',3],['goblet',3],['bridge',3],['split',2],['calf',3]]},
-{name:'Shoulders + Arms',sub:'Delts · Biceps · Triceps + Abs',items:[['shoulder',3],['lateral',3],['rear',2],['curl',3],['pushdown',3],['reversecrunch',2,'abs'],['crunch',2,'abs']]},
+{name:'Chest + Triceps',sub:'Presses, rows and core',items:[['bench',3],['pulldown',3],['incline',2],['row',2],['lateral',2],['pushdown',2],['crunch',2,'abs'],['reversecrunch',2,'abs']]},
+{name:'Quads + Calves',sub:'Squats, lunges and calf raises',items:[['goblet',3],['rdl',3],['reverse',2],['calf',3],['deadbug',2]]},
+{name:'Back + Biceps',sub:'Pulldowns, curls and core',items:[['pulldown',3],['onearm',3],['bench',2],['fly',2],['hammer',2],['rear',2],['deadbug',2,'abs'],['sideplank',2,'abs']]},
+{name:'Glutes + Hamstrings',sub:'Deadlifts, bridges and split squats',items:[['rdl',3],['goblet',3],['bridge',3],['split',2],['calf',3]]},
+{name:'Shoulders + Arms',sub:'Shoulder presses, curls and core',items:[['shoulder',3],['lateral',3],['rear',2],['curl',3],['pushdown',3],['reversecrunch',2,'abs'],['crunch',2,'abs']]},
 {name:'Rest day',sub:'Recover and prepare',items:[]}
 ];
 const KEY='forge-fit-v1';
@@ -43,7 +43,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const DEFAULT_WORKOUTS=W.map(w=>w.items);
 const fresh=()=>({
  sessions:{}, settings:{beginner:true,restSeconds:90,startDate:localKey(new Date()),weightUnit:'lb'},
- activeWorkouts:{}, flow:{}, workouts:{}
+ activeWorkouts:{}, flow:{}, workouts:{}, dayPlans:{}, goals:[]
 });
 const isRecord=value=>value!==null && typeof value==='object' && !Array.isArray(value);
 function readData(data){
@@ -55,7 +55,8 @@ function readData(data){
   (it[3]==null||typeof it[3]==='string'&&!(it[3] in Object.prototype));
  if(!isRecord(result.workouts)||!isRecord(result.activeWorkouts)||!isRecord(result.flow)||
     !Number.isFinite(result.settings.restSeconds)||!Object.values(result.flow).every(isRecord)||
-    !Object.values(result.workouts).every(items=>Array.isArray(items)&&items.every(validItem))||
+    !Array.isArray(result.goals)||!result.goals.every(validGoal)||!isRecord(result.dayPlans)||
+    ![...Object.values(result.workouts),...Object.values(result.dayPlans)].every(items=>Array.isArray(items)&&items.every(validItem))||
     !Object.entries(result.sessions).every(([date,log])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&isRecord(log)&&Object.values(log).every(validSets))){
   throw Error('Invalid Forge Fit workout data');
  }
@@ -73,7 +74,7 @@ try{
  storageReadable=false;
 }
 applyPlan();
-let tab='today',selectedDate=localKey(new Date()),editing=false,focusTick=null;
+let tab='today',selectedDate=localKey(new Date()),editing=null,focusTick=null;
 function save(){
  if(!storageReadable)return;
  try{
@@ -87,30 +88,60 @@ function showWarning(message){
  banner.hidden=!message;
  banner.textContent=message;
 }
-const count=it=>db.settings.beginner?Math.min(2,it[1]):it[1];
+// Freeze logged days before a recurring plan or beginner setting changes.
+function workoutFor(k){
+ const template=W[dayIndex(k)];
+ return db.dayPlans[k]?{...template,items:db.dayPlans[k]}:template;
+}
+const count=(it,k=selectedDate)=>db.settings.beginner&&!db.dayPlans[k]?Math.min(2,it[1]):it[1];
+function preservePastPlans(){
+ const today=todayKey();
+ for(const k of Object.keys(db.sessions)){
+  if(k>=today||db.dayPlans[k]||!loggedSets(k))continue;
+  db.dayPlans[k]=W[dayIndex(k)].items.map((it,i)=>[it[0],count(it,k),it[2],uid(it,i)]);
+ }
+}
 const uid=(it,i)=>it[3]||i+'-'+it[0];
 const sets=(date,id)=>db.sessions[date]?.[id]||[];
-const done=(date,id,it)=>Array.from({length:count(it)},(_,i)=>!!sets(date,id)[i]?.done).every(Boolean);
-function progress(date){const items=W[dayIndex(date)].items;let completed=items.filter((it,i)=>done(date,uid(it,i),it)).length;return {completed,total:items.length,pct:items.length?Math.round(completed/items.length*100):0}}
+const done=(date,id,it)=>Array.from({length:count(it,date)},(_,i)=>!!sets(date,id)[i]?.done).every(Boolean);
+function progress(k){
+ let completed=0,total=0;
+ workoutFor(k).items.forEach((it,i)=>{
+  const n=count(it,k);
+  total+=n;
+  completed+=sets(k,uid(it,i)).slice(0,n).filter(row=>row?.done).length;
+ });
+ return {completed,total,pct:total?Math.round(completed*100/total):0};
+}
 function previous(id){for(const k of Object.keys(db.sessions).sort().reverse())for(const [ref,arr] of Object.entries(db.sessions[k]))if(ref.endsWith('-'+id)){const result=[...arr].reverse().find(v=>v?.weight||v?.reps);if(result)return result;}return {}}
 const view=document.getElementById('view');
-function render(){
+function render(previousPct){
  clearInterval(focusTick);
- document.querySelectorAll('.bottomnav [data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
- view.innerHTML=tab==='today'?todayHTML():tab==='plan'?planHTML():tab==='history'?historyHTML():settingsHTML();
+ document.querySelectorAll('.bottomnav [data-tab]').forEach(x=>{
+  x.classList.toggle('active',x.dataset.tab===tab);
+  if(x.dataset.tab===tab)x.setAttribute('aria-current','page');
+  else x.removeAttribute('aria-current');
+ });
+ const screens={today:todayHTML,plan:planHTML,progress:progressHTML,history:historyHTML,settings:settingsHTML};
+ view.innerHTML=screens[tab](previousPct);
  if(document.getElementById('focusRestClock'))beginFocusTick();
 }
-function todayHTML(){
- const k=selectedDate,w=W[dayIndex(k)];
+function todayHTML(previousPct){
+ const k=selectedDate,w=workoutFor(k);
  if(!w.items.length && !DEFAULT_WORKOUTS[dayIndex(k)].length){
   return '<div class="eyebrow">REST & RECOVERY · '+formatDate(k)+'</div><div class="rest-hero"><span class="rest-symbol">☾</span><h1>Recovery day.</h1><p>Rest, refuel and be ready for your next session.</p></div>'+dayStrip(k);
  }
- return w.items.length&&db.activeWorkouts[k]?focusHTML(k,w):overviewHTML(k,w,progress(k));
+ return w.items.length&&db.activeWorkouts[k]?focusHTML(k,w,previousPct):overviewHTML(k,w,progress(k));
 }
 function openScreen(nextTab,date=selectedDate){
  tab=nextTab;
+ if(tab==='progress'){
+  displayedToday=todayKey();
+  progressDate=displayedToday;
+  managingGoals=false;
+ }
  selectedDate=date;
- editing=false;
+ editing=null;
  render();
  window.scrollTo(0,0);
 }
@@ -121,18 +152,73 @@ function loggedSets(k){
 function dayStrip(k){
  const now=localKey(new Date());return '<div class="daystrip">'+['M','T','W','T','F','S','S'].map((label,i)=>{const date=addDays(monday(k),i);return '<button class="daybutton '+(date===k?'active ':'')+(date===now?'todaymark':'')+'" data-day="'+date+'">'+label+'<strong>'+dateFrom(date).getDate()+'</strong></button>'}).join('')+'</div>';
 }
-function editListHTML(w){
- const rows=w.items.map((it,i)=>'<div class="edit-row"><div class="edit-info"><strong>'+esc(EX[it[0]][0])+'</strong><small>'+esc(EX[it[0]][2])+(it[2]==='abs'?' · ABS':'')+'</small></div><label class="set-label">Sets <input data-editsets="'+i+'" type="number" min="1" max="8" value="'+it[1]+'" inputmode="numeric"></label><button class="edit-remove" data-remove="'+i+'" aria-label="Remove '+esc(EX[it[0]][0])+'">×</button></div>').join('');
- const choices=Object.keys(EX).map(id=>'<option value="'+id+'">'+esc(EX[id][0])+'</option>').join('');
- return '<div class="edit-panel"><div class="rowflex"><strong>Edit '+esc(w.name)+'</strong><button class="btn small secondary" data-editmode="close">Done</button></div><p class="tiny muted">Changes apply to this weekday going forward. Your saved workout logs remain on your phone.</p>'+rows+'<div class="add-row"><select id="addExercise" aria-label="Choose exercise">'+choices+'</select><button class="btn small" data-addexercise="1">+ Add</button></div><button class="btn small secondary" data-resetplan="1">Restore original day</button></div>';
+function exerciseOptions(current){
+ return Object.entries(EX).map(([id,[name]])=>
+  `<option value="${id}" ${id===current?'selected':''}>${esc(name)}</option>`
+ ).join('');
+}
+function exerciseRow(k,it,i){
+ const [id,n]=it,expanded=editing===i,complete=done(k,uid(it,i),it);
+ const name=esc(EX[id][0]);
+ return `<div class="exercise-slot">
+  <button class="preview-row" data-expand="${i}" aria-expanded="${expanded}" aria-controls="editor-${i}">
+   <span class="row-number ${complete?'checked':''}">${complete?'✓':String(i+1).padStart(2,'0')}</span>
+   <span>${name}</span><span class="preview-meta">${count(it)} set${count(it)===1?'':'s'}</span>
+   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+  </button>
+  <div id="editor-${i}" class="inline-editor" ${expanded?'':'hidden'}>
+   ${expanded?`<label>Exercise<select data-swap="${i}">${exerciseOptions(id)}</select></label>
+    <div class="rowflex">
+     <strong>Planned sets</strong>
+     <div class="stepper">
+      <button data-step="-1" aria-label="Decrease sets" ${n<=1?'disabled':''}>−</button>
+      <output>${n}</output>
+      <button data-step="1" aria-label="Increase sets" ${n>=8?'disabled':''}>+</button>
+     </div>
+    </div>
+    <p class="tiny muted">${db.settings.beginner&&!db.dayPlans[k]&&n>2?'Beginner mode limits this to 2 sets. Turn it off in Settings to use all '+n+'. ':''}${db.dayPlans[k]?'Editing this date only.':'Changes save for this weekday.'}</p>
+    <div class="rowflex">
+     <button class="text-action danger" data-remove="${i}">Remove</button>
+     <button class="btn small secondary" data-expand="${i}">Done</button>
+    </div>`:''}
+  </div>
+ </div>`;
 }
 function overviewHTML(k,w,p){
- const complete=p.total&&p.completed===p.total;
- const names=w.items.map((it,i)=>'<div class="preview-row"><span class="preview-dot '+(done(k,uid(it,i),it)?'dot-done':'')+'"></span><span>'+esc(EX[it[0]][0])+'</span><span class="preview-meta">'+count(it)+' sets'+(it[2]==='abs'?' · Abs':'')+'</span></div>').join('');
  const logged=loggedSets(k);
- const title=complete?'Review workout':logged?'Resume workout':'Start workout';
- return '<div class="eyebrow">YOUR TRAINING · '+formatDate(k)+'</div><div class="overview-hero"><div class="overview-kicker">WORKOUT OVERVIEW</div><h1>'+esc(w.name)+'</h1><p>'+esc(w.sub)+'</p><div class="overview-metrics"><span>◷ UP TO 60 MIN</span><span>▣ '+w.items.length+' EXERCISES</span></div><button class="btn primary-action" data-startworkout="1" '+(w.items.length?'':'disabled')+'>'+title+' <span>→</span></button>'+(logged?'<div class="resume-note">'+logged+' set'+(logged===1?'':'s')+' logged · saved on this device</div>':'')+'</div>'+dayStrip(k)+'<div class="sectionrow"><h2>Your workout</h2><button class="btn small secondary" data-editmode="open">✎ Edit workout</button></div>'+(editing?editListHTML(w):'<div class="preview-card">'+names+'</div>')+'<p class="tiny muted overview-footnote">Edit exercises and set counts here. Tracking starts when you open the workout.</p>'+(logged?'<button class="btn small secondary" data-action="resetday">Reset day</button>':'');
+ const title=p.total&&p.completed===p.total?'Review workout':logged?'Resume workout':'Start workout';
+ const rows=w.items.map((it,i)=>exerciseRow(k,it,i)).join('');
+ return `<div class="eyebrow">YOUR TRAINING · ${formatDate(k)}</div>
+  <div class="overview-hero">
+   <div class="overview-kicker">WORKOUT OVERVIEW</div>
+   <h1>${esc(w.name)}</h1><p>${esc(w.sub)}</p>
+   ${workoutMeter(p)}
+   <button class="btn primary-action" data-startworkout="1" ${w.items.length?'':'disabled'}>${title} <span>→</span></button>
+  </div>
+  ${dayStrip(k)}
+  <div class="sectionrow"><h2>Your workout</h2><span class="tiny muted">${w.items.length} exercise${w.items.length===1?'':'s'}</span></div>
+  ${rows?`<div class="preview-card">${rows}</div>`:'<p class="muted">Add an exercise to start this workout.</p>'}
+  <div class="add-row"><select id="addExercise" aria-label="Choose exercise">${exerciseOptions()}</select>
+   <button class="btn small" data-addexercise="1">+ Add</button></div>
+  <div class="rowflex">
+   <button class="text-action" data-resetplan="1">Restore original day</button>
+   ${logged?'<button class="text-action" data-action="resetday">Reset day</button>':''}
+  </div>`;
 }
+
+function newExercise(id,n=2){
+ const tag=['crunch','reversecrunch','sideplank'].includes(id)?'abs':null;
+ return [id,n,tag,'custom-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+id];
+}
+function toggleEditor(i){
+ editing=editing===i?null:i;
+ render();
+ const button=view.querySelector('[data-expand="'+i+'"]');
+ button.focus({preventScroll:true});
+ button.parentElement.scrollIntoView({block:'nearest'});
+}
+
+
 // Keep the chosen exercise through rest and reload. Wrap around to skipped sets.
 function focusPosition(k,w){
  const f=db.flow[k]||{};
@@ -201,20 +287,17 @@ function restStage(it,j){
  </section>`;
 }
 
-function focusHTML(k,w){
+function focusHTML(k,w,previousPct){
  const pos=focusPosition(k,w);
- let total=0,completed=0;
+ const p=progress(k);
  const list=w.items.map((it,i)=>{
   const n=count(it),logged=sets(k,uid(it,i)).slice(0,n).filter(row=>row?.done).length;
-  total+=n;
-  completed+=logged;
   return `<button class="focus-list-row ${pos.i===i?'focused':''}" data-focusjump="${i}">
    <span class="focus-number">${logged===n?'✓':i+1}</span>
    <span class="focus-list-title">${esc(EX[it[0]][0])}<small>${it[2]==='abs'?'ABS · ':''}${logged} / ${n} sets</small></span>
    <span class="focus-list-arrow">${logged===n?'View':'→'}</span>
   </button>`;
  }).join('');
- const pct=Math.round(100*completed/total);
  let stage;
  if(pos.i<0){
   stage=`<section class="session-stage complete-stage">
@@ -231,7 +314,7 @@ function focusHTML(k,w){
  }else if(db.flow[k]?.restUntil>Date.now()){
   stage=restStage(w.items[pos.i],pos.j);
  }else{
-  stage=setStage(k,w,pos,completed+1===total);
+  stage=setStage(k,w,pos,p.completed+1===p.total);
  }
  return `<div class="session-shell">
   <section class="session-top">
@@ -240,8 +323,7 @@ function focusHTML(k,w){
     <span class="session-center">${esc(w.name.toUpperCase())}</span>
     <button class="session-list-link" data-jumplist="1">List ↓</button>
    </div>
-   <div class="session-progress-line"><div style="width:${pct}%"></div></div>
-   <div class="session-progress-meta"><span>${completed} / ${total} sets</span><span>${pct}%</span></div>
+   ${workoutMeter(p,previousPct)}
   </section>
   ${stage}
   <section id="workoutList" class="session-list-section">
@@ -252,10 +334,26 @@ function focusHTML(k,w){
  </div>`;
 }
 
-function editDayItems(fn){
- const day=dayIndex(selectedDate),items=W[day].items.map((it,i)=>[it[0],it[1],it[2],uid(it,i)]);
+function editDayItems(fn,reset=false){
+ preservePastPlans();
+ const k=selectedDate,day=dayIndex(k);
+ const items=workoutFor(k).items.map((it,i)=>[it[0],it[1],it[2],uid(it,i)]);
+ const pointer=db.flow[k],current=items[pointer?.index]?.[3];
  fn(items);
- W[day].items=items;db.workouts[day]=items;save();render();
+ if(db.dayPlans[k]){
+  db.dayPlans[k]=reset?DEFAULT_WORKOUTS[day]:items;
+ }else{
+  if(reset)delete db.workouts[day];
+  else db.workouts[day]=items;
+  applyPlan();
+ }
+ if(pointer){
+  const index=workoutFor(k).items.findIndex((it,i)=>uid(it,i)===current);
+  if(index===-1)delete db.flow[k];
+  else pointer.index=index;
+ }
+ save();
+ render();
 }
 function finishRest(){
  const f=db.flow[selectedDate];
@@ -266,8 +364,9 @@ function finishRest(){
  window.scrollTo(0,0);
 }
 function finishSet(withTimer){
- const k=selectedDate,w=W[dayIndex(k)],pos=focusPosition(k,w);
+ const k=selectedDate,w=workoutFor(k),pos=focusPosition(k,w);
  if(pos.i<0)return;
+ const previousPct=progress(k).pct;
  setEntry(k,uid(w.items[pos.i],pos.i),pos.j).done=true;
  const next=focusPosition(k,w);
  db.flow[k]={
@@ -275,7 +374,7 @@ function finishSet(withTimer){
   restUntil:next.i>=0&&withTimer?Date.now()+db.settings.restSeconds*1000:0
  };
  save();
- render();
+ render(previousPct);
  window.scrollTo(0,0);
 }
 function beginFocusTick(){
@@ -290,20 +389,23 @@ function beginFocusTick(){
  tick();
 }
 function jumpToExercise(i){
- const it=W[dayIndex(selectedDate)].items[i];
+ const it=workoutFor(selectedDate).items[i];
  if(!it)return;
  const rows=sets(selectedDate,uid(it,i));
  if(done(selectedDate,uid(it,i),it)){
-  const logs=rows.slice(0,count(it)).map((row,j)=>{
-   const weight=row.weight!=null&&row.weight!==''?esc(row.weight)+' '+esc(db.settings.weightUnit):'';
-   const reps=row.reps!=null&&row.reps!==''?esc(row.reps)+(it[0]==='sideplank'?' sec':' reps'):'';
-   return '<p>Set '+(j+1)+' · '+([weight,reps].filter(Boolean).join(' × ')||'Complete')+'</p>';
-  });
+  const logs=rows.slice(0,count(it)).map((row,j)=>
+   '<p>Set '+(j+1)+' · '+setDescription(row,it[0])+'</p>');
   return dialog('<div class="eyebrow">COMPLETED</div><h2>'+esc(EX[it[0]][0])+'</h2>'+logs.join(''));
  }
  db.flow[selectedDate]={index:i,set:0,restUntil:0};
  save();
  openScreen('today');
+}
+
+function setDescription(row,id){
+ const weight=row.weight!=null&&row.weight!==''?esc(row.weight)+' '+esc(db.settings.weightUnit):'';
+ const reps=row.reps!=null&&row.reps!==''?esc(row.reps)+(id==='sideplank'?' sec':' reps'):'';
+ return [weight,reps].filter(Boolean).join(' × ')||'Complete';
 }
 
 function planHTML(){return '<div class="eyebrow">YOUR TRAINING SPLIT</div><h1>The weekly plan</h1><p class="muted">Five days, Monday and Sunday off. Abs Tuesday, Thursday and Saturday. Workouts max 60 minutes.</p>'+W.map((w,i)=>'<div class="workoutsummary"><div><div class="subheading">'+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]+'</div><h3>'+esc(w.name)+'</h3><p>'+esc(w.sub)+' · '+w.items.length+' exercises</p></div><button class="btn small secondary" data-plan-day="'+i+'">Open</button></div>').join('')+'<div class="hint">Beginner mode uses two sets for each exercise. Increase only when comfortable and recovering well.</div>'}
@@ -312,7 +414,7 @@ function historyHTML(){
  const complete=dates.filter(k=>{const p=progress(k);return p.total>0&&p.completed===p.total}).length;
  const countSets=dates.reduce((n,k)=>n+loggedSets(k),0);
  return '<div class="eyebrow">TRACK YOUR WORK</div><h1>Workout history</h1><div class="statgrid"><div class="stat"><strong>'+dates.length+'</strong><span>Logged sessions</span></div><div class="stat"><strong>'+complete+'</strong><span>Fully completed</span></div><div class="stat"><strong>'+countSets+'</strong><span>Total sets</span></div></div>'+(dates.length?dates.map(k=>{const p=progress(k);return '<div class="card cardpad"><div class="rowflex between"><div><strong>'+formatDate(k)+'</strong><div class="muted tiny">'+esc(W[dayIndex(k)].name)+' · '+loggedSets(k)+' set'+(loggedSets(k)===1?'':'s')+' logged</div></div><button class="btn small secondary" data-history="'+esc(k)+'">View</button></div><div class="historybar"><span style="width:'+p.pct+'%"></span></div></div>'}).join(''):'<div class="empty">Finish a set to start your history.</div>')+'<div class="hint">Data is saved on this device only. Export periodic backups in Settings.</div>';}
-function settingsHTML(){return '<div class="eyebrow">MAKE IT YOURS</div><h1>Settings</h1><div class="card"><div class="settingrow"><strong>Beginner mode</strong><p>Two sets per exercise until you are ready for full sets.</p><label><input class="toggle" type="checkbox" id="beginner" '+(db.settings.beginner?'checked':'')+'> '+(db.settings.beginner?'On':'Off')+'</label></div><div class="settingrow"><strong>Rest timer</strong><p>Suggested: 90 seconds, up to 120 seconds for compound lifts.</p><input id="restSeconds" type="number" min="30" max="300" step="15" value="'+esc(db.settings.restSeconds)+'"> seconds</div><div class="settingrow"><strong>Weight units</strong><p>Changes labels only, not historical values.</p><button class="btn small '+(db.settings.weightUnit==='lb'?'':'secondary')+'" data-unit="lb">lb</button> <button class="btn small '+(db.settings.weightUnit==='kg'?'':'secondary')+'" data-unit="kg">kg</button></div><div class="settingrow"><strong>Backup workout history</strong><p>Save to iCloud Drive; imports replace your existing data.</p><button class="btn small" data-action="export">Export backup</button> <button class="btn small secondary" data-action="import">Import backup</button></div><div class="settingrow"><strong>Clear workout history</strong><p class="warning">Deletes saved data on this device.</p><button class="btn small outline" data-action="clear">Erase local data</button></div></div><div class="footnote">Forge Fit v1.4 · Local-first workout tracking</div>';}
+function settingsHTML(){return '<div class="eyebrow">MAKE IT YOURS</div><h1>Settings</h1><div class="card"><div class="settingrow"><strong>Beginner mode</strong><p>Two sets per exercise until you are ready for full sets.</p><label><input class="toggle" type="checkbox" id="beginner" '+(db.settings.beginner?'checked':'')+'> '+(db.settings.beginner?'On':'Off')+'</label></div><div class="settingrow"><strong>Rest timer</strong><p>Suggested: 90 seconds, up to 120 seconds for compound lifts.</p><input id="restSeconds" type="number" min="30" max="300" step="15" value="'+esc(db.settings.restSeconds)+'"> seconds</div><div class="settingrow"><strong>Weight units</strong><p>Changes labels only, not historical values.</p><button class="btn small '+(db.settings.weightUnit==='lb'?'':'secondary')+'" data-unit="lb">lb</button> <button class="btn small '+(db.settings.weightUnit==='kg'?'':'secondary')+'" data-unit="kg">kg</button></div><div class="settingrow"><strong>Backup workout history</strong><p>Save to iCloud Drive; imports replace your existing data.</p><button class="btn small" data-action="export">Export backup</button> <button class="btn small secondary" data-action="import">Import backup</button></div><div class="settingrow"><strong>Clear workout history</strong><p class="warning">Deletes saved data on this device.</p><button class="btn small outline" data-action="clear">Erase local data</button></div></div><div class="footnote">Forge Fit v1.5 · Local-first workout tracking</div>';}
 function setEntry(k,id,n){
  db.sessions[k]??={};
  db.sessions[k][id]??=[];
@@ -335,7 +437,7 @@ function replaceData(data){
 function handleAction(key){
  if(key==='export')exportBackup();
  if(key==='import')document.getElementById('importFile').click();
- if(key==='clear'&&confirm('Erase all saved workouts and settings on this device?')){
+ if(key==='clear'&&confirm('Erase all saved workouts, goals and settings on this device?')){
   try{replaceData(fresh())}catch{alert('Could not clear local data.')}
  }
  if(key==='resetday'&&confirm('Uncheck all sets for this day? Weights and reps remain saved.')){
@@ -355,21 +457,31 @@ document.addEventListener('click',e=>{
   db.activeWorkouts[selectedDate]=!!d.startworkout;
   save();
   openScreen('today');
- }else if(d.editmode){
-  editing=d.editmode==='open';
-  render();
+ }else if(d.expand!==undefined){
+  toggleEditor(Number(d.expand));
+ }else if(d.step&&editing!==null){
+  editDayItems(items=>{
+   const it=items[editing];
+   it[1]=Math.max(1,Math.min(8,it[1]+Number(d.step)));
+  });
  }else if(d.remove!==undefined){
-  editDayItems(items=>items.splice(Number(d.remove),1));
+  const i=Number(d.remove);
+  if(confirm('Remove this exercise? Your logged sets will stay saved.')){
+   editing=null;
+   editDayItems(items=>items.splice(i,1));
+  }
  }else if(d.addexercise){
-  const id=document.getElementById('addExercise')?.value;
-  if(EX[id])editDayItems(items=>items.push([id,2,['crunch','reversecrunch','sideplank'].includes(id)?'abs':undefined,'custom-'+Date.now()+'-'+Math.random().toString(36).slice(2)]));
+  const id=document.getElementById('addExercise').value;
+  editing=null;
+  editDayItems(items=>items.push(newExercise(id)));
+  view.querySelector('.exercise-slot:last-child').scrollIntoView({block:'nearest'});
  }else if(d.resetplan){
   if(confirm('Restore the original exercises for this day?')){
-   delete db.workouts[dayIndex(selectedDate)];
-   applyPlan();
-   save();
-   render();
+   editing=null;
+   editDayItems(()=>{},true);
   }
+ }else if(d.progressDate||d.manage||d.goal!==undefined||d.retire!==undefined){
+  handleGoalAction(d);
  }else if(d.jumplist)document.getElementById('workoutList')?.scrollIntoView({behavior:'smooth'});
  else if(d.restadjust){
   const f=db.flow[selectedDate];
@@ -397,10 +509,11 @@ document.addEventListener('change',e=>{
  const t=e.target;
  if(t.dataset.field){
   t.value=sets(selectedDate,t.dataset.ex)[Number(t.dataset.index)]?.[t.dataset.field]??'';
- }else if(t.dataset.editsets!==undefined){
-  const n=Number(t.dataset.editsets),v=Math.max(1,Math.min(8,Math.round(Number(t.value))||2));
-  editDayItems(items=>{if(items[n])items[n][1]=v});
+ }else if(t.dataset.swap!==undefined){
+  const i=Number(t.dataset.swap);
+  editDayItems(items=>{items[i]=newExercise(t.value,items[i][1])});
  }else if(t.id==='beginner'){
+  preservePastPlans();
   db.settings.beginner=t.checked;
   save();
   render();

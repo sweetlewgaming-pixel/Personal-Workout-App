@@ -4,6 +4,12 @@
   <header class="topbar"><div class="brand"><span class="brandmark">F<span class="branddot">.</span></span><div><div class="brandname">FORGE <span>FIT</span></div><div class="brandtag">BUILD THE FRAME</div></div></div><button id="infoButton" class="iconbutton" aria-label="App information">?</button></header>
   <div id="storageWarning" role="alert" hidden></div>
   <main id="view" aria-live="polite"></main>
-  <nav class="bottomnav" aria-label="Main navigation"><button data-tab="today" class="active"><span class="navicon">◉</span><span>Today</span></button><button data-tab="plan"><span class="navicon">▦</span><span>Plan</span></button><button data-tab="history"><span class="navicon">▥</span><span>History</span></button><button data-tab="settings"><span class="navicon">⚙</span><span>Settings</span></button></nav>
+  <nav class="bottomnav" aria-label="Main navigation">
+    <button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Today</span></button>
+    <button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4Z M4 10H20 M8 3V7 M16 3V7 M8 14H10 M14 14H16 M8 17H10"/></svg><span>Plan</span></button>
+    <button data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 10 11 14 15 21 6 M14 6H21V13"/></svg><span>Progress</span></button>
+    <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7 M3 5V11H9 M12 7V12L16 14"/></svg><span>History</span></button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H8 M12 6H21 M3 12H14 M18 12H21 M3 18H6 M10 18H21 M8 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M14 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M6 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg><span>Settings</span></button>
+</nav>
 </div><div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="backdrop" data-close="1"></div><section class="sheet"><div class="handle"></div><button class="sheetclose" data-close="1" aria-label="Close">✕</button><div id="modalContent"></div></section></div>
-<input id="importFile" class="hidden" type="file" accept="application/json,.json"><script src="diagrams.js" defer></script><script src="app.js" defer></script></body></html>
+<input id="importFile" class="hidden" type="file" accept="application/json,.json"><script src="diagrams.js" defer></script><script src="progress.js" defer></script><script src="app.js" defer></script></body></html>
