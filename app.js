@@ -65,7 +65,42 @@ const diagramTypes={
  pushdown:'push',curl:'curl',hammer:'curl',goblet:'squat',split:'squat',reverse:'lunge',rdl:'hinge',bridge:'bridge',
  calf:'calf',deadbug:'floor',reversecrunch:'floor',crunch:'crunch',sideplank:'plank'
 };
+
+function detailedBenchDiagram(id){
+ const incline=id==='incline';
+ const body=(ox,extended)=>'<g transform="translate('+ox+' 0)">'+
+ '<ellipse cx="107" cy="204" rx="93" ry="9" fill="#050607" opacity=".55"/>'+
+ '<path d="'+(incline?'M23 178 L112 119 L161 147':'M23 159 H163')+'" stroke="#565b64" stroke-width="13" stroke-linecap="round"/>'+
+ '<path d="M36 163 L28 208 M148 166 L158 208" stroke="#43474f" stroke-width="8" stroke-linecap="round"/>'+
+ // shoes/legs with rounded shaded body
+ '<path d="M136 142 Q154 142 165 153 L170 177 Q173 187 184 188 L211 188" stroke="#bc8f72" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
+ '<path d="M136 148 Q142 170 152 178 L164 194 L196 194" stroke="#2f3239" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
+ '<path d="M185 188 L212 188" stroke="#d1d4d8" stroke-width="12" stroke-linecap="round"/>'+
+ '<path d="M184 195 L211 195" stroke="#70747d" stroke-width="5" stroke-linecap="round"/>'+
+ // torso and shorts
+ '<path d="'+(incline?'M61 148 Q78 129 93 119 Q108 113 130 133 L152 151 L140 167 L90 165 Z':'M57 144 Q70 125 98 132 L150 140 L143 162 L81 163 Z')+'" fill="#3d424a" stroke="#737a83" stroke-width="2"/>'+
+ '<path d="M135 143 L155 151 L152 174 L134 171 Z" fill="#24272e"/>'+
+ '<path d="M59 146 Q72 142 79 146" stroke="#a0a9b3" stroke-width="2" opacity=".6" fill="none"/>'+
+ // head hair and neck
+ '<path d="M49 141 L61 147" stroke="#c19a7a" stroke-width="11" stroke-linecap="round"/>'+
+ '<circle cx="37" cy="133" r="16" fill="#c79d7e" stroke="#e0b394" stroke-width="1"/>'+
+ '<path d="M22 132 Q20 116 33 117 Q47 114 53 127 L47 128 Q36 123 22 132" fill="#282c31"/>'+
+ '<path d="M43 136 L48 138" stroke="#543e35" stroke-width="1.8" stroke-linecap="round"/>'+
+ // near arm and dumbbell
+ (extended?
+ '<path d="M91 137 Q100 112 111 81 Q117 63 122 45" stroke="#c79877" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
+ '<path d="M92 137 Q102 114 109 85" stroke="#e4b18c" stroke-width="5" stroke-linecap="round" fill="none"/>'+
+ '<path d="M82 135 Q86 112 95 80 Q99 61 102 42" stroke="#ad7e61" stroke-width="11" stroke-linecap="round" fill="none"/>'+
+ '<g transform="translate(121 34)"><rect x="-26" y="-7" width="52" height="14" rx="4" fill="#8c939a"/><rect x="-24" y="-16" width="17" height="32" rx="4" fill="#25282d" stroke="#747a83"/><rect x="11" y="-16" width="17" height="32" rx="4" fill="#25282d" stroke="#747a83"/></g>':
+ '<path d="M95 138 Q110 126 116 112 Q125 102 135 109" stroke="#c79877" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
+ '<path d="M84 137 Q95 119 102 108 Q108 101 115 109" stroke="#e2b18e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
+ '<g transform="translate(134 104)"><rect x="-26" y="-7" width="52" height="14" rx="4" fill="#868d96"/><rect x="-24" y="-16" width="17" height="32" rx="4" fill="#22262b" stroke="#767e88"/><rect x="11" y="-16" width="17" height="32" rx="4" fill="#22262b" stroke="#767e88"/></g>')+
+ '</g>';
+ return '<div class="movement-diagram realistic-diagram"><svg viewBox="0 0 560 240" role="img" aria-label="Illustrated start and finish positions for '+esc(EX[id][0])+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="figBg" x2="0" y2="1"><stop stop-color="#191d22"/><stop offset="1" stop-color="#0d1014"/></linearGradient></defs><rect width="560" height="240" rx="12" fill="url(#figBg)"/>'+body(6,false)+body(286,true)+'<path d="M254 113 H283 M274 106 L283 113 L274 120" stroke="#d5ff56" stroke-width="4" stroke-linecap="round" fill="none"/><text x="118" y="229" text-anchor="middle" fill="#c1c4c9" font-weight="700" font-size="12">LOWER</text><text x="398" y="229" text-anchor="middle" fill="#d5ff56" font-weight="700" font-size="12">PRESS</text></svg></div>';
+}
+
 function diagram(id){
+ if(id==='bench'||id==='incline')return detailedBenchDiagram(id);
  const type=diagramTypes[id]||'stand';
  const line=(x1,y1,x2,y2,c='#c5ccd5',w=7)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>';
  const path=(d,c='#c5ccd5',w=7)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
