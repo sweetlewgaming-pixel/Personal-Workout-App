@@ -99,8 +99,58 @@ function detailedBenchDiagram(id){
  return '<div class="movement-diagram realistic-diagram"><svg viewBox="0 0 560 240" role="img" aria-label="Illustrated start and finish positions for '+esc(EX[id][0])+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="figBg" x2="0" y2="1"><stop stop-color="#191d22"/><stop offset="1" stop-color="#0d1014"/></linearGradient></defs><rect width="560" height="240" rx="12" fill="url(#figBg)"/>'+body(6,false)+body(286,true)+'<path d="M254 113 H283 M274 106 L283 113 L274 120" stroke="#d5ff56" stroke-width="4" stroke-linecap="round" fill="none"/><text x="118" y="229" text-anchor="middle" fill="#c1c4c9" font-weight="700" font-size="12">LOWER</text><text x="398" y="229" text-anchor="middle" fill="#d5ff56" font-weight="700" font-size="12">PRESS</text></svg></div>';
 }
 
+
+function detailedFigureDiagram(id){
+ const kind=diagramTypes[id]||'stand';
+ const floor=['floor','bridge','plank','crunch'].includes(kind);
+ const standing=(offset,end)=>{
+ const dx=offset,down=end&&['squat','lunge'].includes(kind)?22:0,lean=end&&['hinge','row'].includes(kind)?31:0;
+ const cx=112+lean,cy=72+down;
+ const arm=(()=>{
+  if(kind==='pull')return end?[[cx-21,cy+30,cx-45,cy+42],[cx+21,cy+30,cx+45,cy+42]]:[[cx-21,cy+28,cx-40,20],[cx+21,cy+28,cx+40,20]];
+  if(kind==='overhead')return end?[[cx-23,cy+30,cx-28,19],[cx+23,cy+30,cx+28,19]]:[[cx-23,cy+30,cx-40,cy+32],[cx+23,cy+30,cx+40,cy+32]];
+  if(kind==='raise'||kind==='fly')return end?[[cx-23,cy+32,cx-81,cy+36],[cx+23,cy+32,cx+81,cy+36]]:[[cx-23,cy+32,cx-30,cy+91],[cx+23,cy+32,cx+30,cy+91]];
+  if(kind==='curl')return end?[[cx-23,cy+32,cx-41,cy+36],[cx+23,cy+32,cx+41,cy+36]]:[[cx-23,cy+32,cx-33,cy+99],[cx+23,cy+32,cx+33,cy+99]];
+  if(kind==='push')return end?[[cx-23,cy+32,cx-42,cy+105],[cx+23,cy+32,cx+42,cy+105]]:[[cx-23,cy+32,cx-40,cy+65],[cx+23,cy+32,cx+40,cy+65]];
+  if(kind==='row')return end?[[cx-23,cy+34,cx-46,cy+57],[cx+23,cy+34,cx+46,cy+57]]:[[cx-23,cy+34,cx-79,cy+80],[cx+23,cy+34,cx+79,cy+80]];
+  return [[cx-23,cy+34,cx-39,cy+91],[cx+23,cy+34,cx+39,cy+91]];
+ })();
+ const pipe=(coords,color,width)=>'<path d="M'+coords.slice(0,2).join(' ')+' L'+coords.slice(2).join(' ')+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" fill="none"/>';
+ const dumbbell=(x,y)=>'<rect x="'+(x-12)+'" y="'+(y-5)+'" width="24" height="10" rx="3" fill="#8b919a"/><rect x="'+(x-12)+'" y="'+(y-10)+'" width="7" height="20" rx="2" fill="#30353d" stroke="#737b84"/><rect x="'+(x+5)+'" y="'+(y-10)+'" width="7" height="20" rx="2" fill="#30353d" stroke="#737b84"/>';
+ let legs='';
+ if(kind==='squat'||kind==='lunge'){
+  legs='<path d="M'+(cx-16)+' '+(cy+106)+' L'+(cx-40)+' '+(end?183:165)+' L'+(cx-45)+' 208 M'+(cx+16)+' '+(cy+106)+' L'+(cx+42)+' '+(end?183:165)+' L'+(cx+46)+' 208" stroke="#393f49" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+ }else{
+  legs='<path d="M'+(cx-15)+' '+(cy+106)+' L'+(cx-25)+' 205 M'+(cx+15)+' '+(cy+106)+' L'+(cx+25)+' 205" stroke="#393f49" stroke-width="21" stroke-linecap="round" fill="none"/>';
+ }
+ return '<g transform="translate('+dx+' 0)">'+
+ '<ellipse cx="112" cy="218" rx="83" ry="5" fill="#050607" opacity=".45"/>'+
+ legs+
+ '<path d="M'+(cx-29)+' 204 l-10 6 h31 M'+(cx+21)+' 204 l-7 6 h33" fill="#afb5bd" stroke="#444a52" stroke-width="2"/>'+
+ '<path d="M'+(cx-19)+' '+(cy+92)+' L'+(cx+19)+' '+(cy+92)+' L'+(cx+24)+' '+(cy+120)+' L'+(cx-25)+' '+(cy+120)+' Z" fill="#252a32"/>'+
+ '<path d="M'+(cx-24)+' '+(cy+19)+' Q'+cx+' '+(cy+13)+' '+(cx+24)+' '+(cy+19)+' L'+(cx+25)+' '+(cy+88)+' Q'+cx+' '+(cy+104)+' '+(cx-25)+' '+(cy+88)+' Z" fill="#555d67" stroke="#8d98a3" stroke-width="2"/>'+
+ '<path d="M'+(cx-17)+' '+(cy+29)+' Q'+cx+' '+(cy+43)+' '+(cx+17)+' '+(cy+29)+'" stroke="#848e98" stroke-width="2" fill="none"/>'+
+ '<rect x="'+(cx-7)+'" y="'+(cy+5)+'" width="14" height="21" rx="6" fill="#c19a7d"/>'+
+ '<ellipse cx="'+cx+'" cy="'+(cy-10)+'" rx="17" ry="20" fill="#cba184"/>'+
+ '<path d="M'+(cx-17)+' '+(cy-13)+' Q'+(cx-23)+' '+(cy-37)+' '+cx+' '+(cy-33)+' Q'+(cx+24)+' '+(cy-36)+' '+(cx+17)+' '+(cy-9)+' Q'+(cx+5)+' '+(cy-22)+' '+(cx-17)+' '+(cy-13)+'" fill="#24272c"/>'+
+ arm.map((a,i)=>pipe(a,i===1?'#ca9c7b':'#bd8e6b',16)+pipe([a[0],a[1],(a[0]+a[2])/2,(a[1]+a[3])/2],'#e0b38e',4)+( ['curl','raise','fly','overhead','row'].includes(kind)?dumbbell(a[2],a[3]):'')).join('')+
+ (kind==='pull'?'<path d="M'+(cx-72)+' 17 H'+(cx+72)+'" stroke="#848b93" stroke-width="6" stroke-linecap="round"/>':'')+
+ '</g>';
+ };
+ const horizontal=(offset,end)=>{
+ let base='<g transform="translate('+offset+' 0)"><ellipse cx="112" cy="215" rx="88" ry="5" fill="#000" opacity=".35"/><rect x="24" y="170" width="170" height="12" rx="5" fill="#555d67"/><path d="M40 182 L33 210 M176 182 L181 210" stroke="#444a52" stroke-width="8"/><ellipse cx="55" cy="152" rx="15" ry="17" fill="#cba184"/><path d="M42 150 Q38 135 54 137 Q65 135 69 146" fill="#292d32"/><path d="M70 150 L155 149 L165 174 L81 174 Z" fill="#525963" stroke="#9099a5" stroke-width="2"/><path d="M151 165 L172 179 L189 199" stroke="#343942" stroke-width="19" stroke-linecap="round" fill="none"/><path d="M168 161 L193 174 L206 198" stroke="#454b55" stroke-width="18" stroke-linecap="round" fill="none"/>';
+ if(kind==='floor'||kind==='bridge')base+='<path d="'+(end?'M100 150 L133 113 L166 151':'M100 150 L135 150 L166 151')+'" stroke="#cba184" stroke-width="15" stroke-linecap="round" fill="none"/>';
+ else if(kind==='plank')base+='<path d="'+(end?'M81 162 L178 145':'M81 162 L178 167')+'" stroke="#d5ff56" stroke-width="8" stroke-linecap="round"/>';
+ else base+='<path d="'+(end?'M82 151 L105 117':'M82 151 L110 142')+'" stroke="#cba184" stroke-width="15" stroke-linecap="round"/>';
+ return base+'</g>';
+ };
+ const figure=floor?horizontal:standing;
+ return '<div class="movement-diagram realistic-diagram"><svg viewBox="0 0 560 240" role="img" aria-label="Illustrated movement phases for '+esc(EX[id][0])+'" xmlns="http://www.w3.org/2000/svg"><rect width="560" height="240" rx="12" fill="#111418"/><path d="M280 16 V220" stroke="#30343b" stroke-width="2" stroke-dasharray="4 7"/>'+figure(5,false)+figure(286,true)+'<path d="M262 114 H292 M283 105 L293 114 L283 123" stroke="#d5ff56" stroke-width="4" stroke-linecap="round" fill="none"/><text x="123" y="235" text-anchor="middle" fill="#b7bec7" font-size="11" font-weight="800">START</text><text x="403" y="235" text-anchor="middle" fill="#d5ff56" font-size="11" font-weight="800">FINISH</text></svg></div>';
+}
+
 function diagram(id){
  if(id==='bench'||id==='incline')return detailedBenchDiagram(id);
+ return detailedFigureDiagram(id);
  const type=diagramTypes[id]||'stand';
  const line=(x1,y1,x2,y2,c='#c5ccd5',w=7)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>';
  const path=(d,c='#c5ccd5',w=7)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
